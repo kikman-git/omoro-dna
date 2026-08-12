@@ -1,36 +1,40 @@
-// A whole session in 10 URL-safe characters. Each DNA contributes which two of its
-// five items were drawn (10 possible pairs) and how each was answered (5×5), so 250
-// states per type across seven types. Storing the draw plus the raw answers rather
-// than the finished scores means a future change to 採点ロジック re-scores links that
-// have already been shared.
+// A whole session in 8 URL-safe characters. Each DNA contributes which of its four
+// ウズウズする items was drawn and how both that item and its ウズウズしない counterpart
+// were answered — 4 × 5 × 5 = 100 states per type, seven types. Storing the draw plus
+// the raw answers rather than the finished scores means a future change to the scoring
+// re-scores links that have already been shared.
 
 import { TYPE_IDS } from '../data/types.js';
-import { itemIndex, typeIndex, questionFor, ITEMS_PER_TYPE } from '../data/questions.js';
+import {
+  itemIndex,
+  typeIndex,
+  questionFor,
+  questionById,
+  POSITIVE_ITEMS,
+  REVERSE_ITEM,
+} from '../data/questions.js';
 
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
-const LENGTH = 10;
-
-const PAIRS = [];
-for (let a = 0; a < 5; a++) {
-  for (let b = a + 1; b < 5; b++) PAIRS.push([a, b]);
-}
-const STATES_PER_TYPE = BigInt(PAIRS.length * 25);
+const LENGTH = 8;
+const STATES_PER_TYPE = BigInt(POSITIVE_ITEMS.length * 25);
 
 export function encodeSession(answers) {
-  const ids = Object.keys(answers).map(Number).sort((a, b) => a - b);
+  const ids = Object.keys(answers).map(Number);
 
   let packed = 0n;
   for (let t = TYPE_IDS.length - 1; t >= 0; t--) {
-    const drawn = ids.filter((id) => typeIndex(id) === t);
-    if (drawn.length !== ITEMS_PER_TYPE) throw new Error(`type ${TYPE_IDS[t]} incomplete`);
+    const drawn = ids.filter((id) => typeIndex(id) === t).map(questionById);
+    const positive = drawn.find((item) => item && !item.reverse);
+    const reverse = drawn.find((item) => item && item.reverse);
+    if (!positive || !reverse) throw new Error(`type ${TYPE_IDS[t]} incomplete`);
 
-    const [low, high] = drawn.map(itemIndex);
-    const pair = PAIRS.findIndex(([a, b]) => a === low && b === high);
-    const [first, second] = drawn.map((id) => answers[id]);
-    if (pair < 0 || !(first >= 1 && first <= 5) || !(second >= 1 && second <= 5)) {
+    const slot = POSITIVE_ITEMS.indexOf(itemIndex(positive.id));
+    const up = answers[positive.id];
+    const down = answers[reverse.id];
+    if (slot < 0 || !(up >= 1 && up <= 5) || !(down >= 1 && down <= 5)) {
       throw new Error(`type ${TYPE_IDS[t]} unanswered`);
     }
-    packed = packed * STATES_PER_TYPE + BigInt(pair * 25 + (first - 1) * 5 + (second - 1));
+    packed = packed * STATES_PER_TYPE + BigInt(slot * 25 + (up - 1) * 5 + (down - 1));
   }
 
   let out = '';
@@ -54,14 +58,12 @@ export function decodeSession(token) {
   for (const type of TYPE_IDS) {
     const state = Number(packed % STATES_PER_TYPE);
     packed /= STATES_PER_TYPE;
-    const pair = PAIRS[Math.floor(state / 25)];
-    if (!pair) return null;
+    const positive = questionFor(type, POSITIVE_ITEMS[Math.floor(state / 25)]);
+    const reverse = questionFor(type, REVERSE_ITEM);
+    if (!positive || !reverse) return null;
     const rest = state % 25;
-    const low = questionFor(type, pair[0]);
-    const high = questionFor(type, pair[1]);
-    if (!low || !high) return null;
-    answers[low.id] = Math.floor(rest / 5) + 1;
-    answers[high.id] = (rest % 5) + 1;
+    answers[positive.id] = Math.floor(rest / 5) + 1;
+    answers[reverse.id] = (rest % 5) + 1;
   }
   return packed === 0n ? answers : null;
 }

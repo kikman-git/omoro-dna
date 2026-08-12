@@ -183,11 +183,11 @@ root.appendChild(
 
 /* 6 — hero at several distributions */
 const DISTRIBUTIONS = [
-  { label: 'はっきり出た回答', note: '24/19/19/14/10/9/5 — 素点10/8/8/6/4/4/2', values: [24, 19, 19, 14, 10, 9, 5],
+  { label: '主役がひとり', note: '34/15/15/15/7/7/7 — 5,4,4,4,3,3,3 と答えた人', values: [34, 15, 15, 15, 7, 7, 7],
     order: ['visionary', 'supporter', 'challenger', 'connector', 'analyzer', 'explorer', 'creator'] },
-  { label: '上位が競った回答', note: '21/21/17/13/13/10/5 — 素点10/10/8/6/6/5/2', values: [21, 21, 17, 13, 13, 10, 5],
+  { label: '主役がふたり', note: '37/37/7/7/4/4/4 — 5,5,3,3,2,2,2 と答えた人', values: [37, 37, 7, 7, 4, 4, 4],
     order: ['creator', 'explorer', 'analyzer', 'connector', 'challenger', 'supporter', 'visionary'] },
-  { label: 'ほぼ横並び', note: '15/15/14/14/14/14/14 — すべて「どちらともいえない」', values: [15, 15, 14, 14, 14, 14, 14],
+  { label: 'ほぼ横並び', note: '15/15/14/14/14/14/14 — すべて同じ答え', values: [15, 15, 14, 14, 14, 14, 14],
     order: ['supporter', 'analyzer', 'visionary', 'creator', 'challenger', 'explorer', 'connector'] },
 ];
 
@@ -195,10 +195,9 @@ root.appendChild(
   section(
     '6. あなたのウズウズ脳',
     '同じ配置ロジックを3つの回答傾向で。頭部はラフの原画、ウズだけが結果に応じて差し替わります。' +
-      '割合は仕様どおり（得点÷総得点）。1セッションは各DNA2問ずつなのでタイプ別得点は2〜10点になり、' +
-      '35問版にあった「下駄」が14点まで下がって割合が散りやすくなります。' +
-      'それでも3枚目のように全員が「どちらともいえない」だと横並びになるため、' +
-      'ウズの大きさはA19「ウズの面積は厳密な比率表示を必須としない」を根拠に伸張スケールで描いています。',
+      '割合は「得点÷総得点」ではなく、<strong>その人自身の平均との差</strong>から算出しています。' +
+      '素点をそのまま割ると全タイプが1.6倍以内に収まり、どう答えても14%前後の横並びになるためです。' +
+      '詳しくは <code>js/lib/scoring.js</code>。3枚目のようにすべて同じ答えなら、差が無いので横並びのまま出ます。',
     h('div', { class: 'sg-grid wide' },
       DISTRIBUTIONS.map((dist) =>
         h('figure', { class: 'sg-stage' }, [

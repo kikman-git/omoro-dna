@@ -58,25 +58,20 @@ export const ITEMS_PER_TYPE = 2;
 export const TOTAL_QUESTIONS = TYPE_IDS.length * ITEMS_PER_TYPE;
 
 // Position of a question inside its own type block, 0–4. The sheet numbers items
-// 1–35 grouped by type in TYPE_IDS order, so this is derivable from the id.
+// 1–35 grouped by type in TYPE_IDS order, so this is derivable from the id. Item 2 is
+// always that type's ウズウズしない question.
+export const REVERSE_ITEM = 2;
+export const POSITIVE_ITEMS = [0, 1, 3, 4];
 export const itemIndex = (id) => (id - 1) % 5;
 export const typeIndex = (id) => Math.floor((id - 1) / 5);
 export const questionFor = (type, item) => BY_ID[TYPE_IDS.indexOf(type) * 5 + item + 1];
 
-// A session asks two items per DNA, drawn at random from that type's five. The
-// running order is built as two passes over the shuffled types so no two adjacent
-// questions share a DNA — consecutive same-theme items invite consistency bias and
-// make the scoring mechanic visible.
+// A session asks two items per DNA: one ウズウズする item drawn from that type's four,
+// plus that type's single ウズウズしない item. Drawing two at random instead would give
+// ~40% of types a reverse item and ~60% none, so a type's score would swing on the
+// shuffle rather than on the person. Pairing them also makes the reverse item earn its
+// keep: agreeing with both halves cancels out, which is what acquiescence looks like.
 export function drawSession(random = Math.random) {
-  const chosen = Object.fromEntries(TYPE_IDS.map((typeId) => {
-    const pool = [...BY_TYPE[typeId]];
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    return [typeId, pool.slice(0, ITEMS_PER_TYPE).map((q) => q.id)];
-  }));
-
   const shuffle = (list) => {
     const copy = [...list];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -86,12 +81,27 @@ export function drawSession(random = Math.random) {
     return copy;
   };
 
-  const first = shuffle(TYPE_IDS);
-  const second = shuffle(TYPE_IDS);
-  if (second[0] === first[first.length - 1]) [second[0], second[1]] = [second[1], second[0]];
+  const pairs = Object.fromEntries(TYPE_IDS.map((typeId) => {
+    const pool = BY_TYPE[typeId];
+    const positives = pool.filter((item) => !item.reverse);
+    return [typeId, {
+      positive: positives[Math.floor(random() * positives.length)].id,
+      reverse: pool.find((item) => item.reverse).id,
+    }];
+  }));
+
+  // Two passes over the types, so no two adjacent questions share a DNA. Which half
+  // holds a type's reverse item is itself random — grouping all seven reverse items
+  // into one half would be a rhythm people notice.
+  const firstOrder = shuffle(TYPE_IDS);
+  const secondOrder = shuffle(TYPE_IDS);
+  if (secondOrder[0] === firstOrder[firstOrder.length - 1]) {
+    [secondOrder[0], secondOrder[1]] = [secondOrder[1], secondOrder[0]];
+  }
+  const reverseFirst = Object.fromEntries(TYPE_IDS.map((t) => [t, random() < 0.5]));
 
   return [
-    ...first.map((typeId) => chosen[typeId][0]),
-    ...second.map((typeId) => chosen[typeId][1]),
+    ...firstOrder.map((t) => (reverseFirst[t] ? pairs[t].reverse : pairs[t].positive)),
+    ...secondOrder.map((t) => (reverseFirst[t] ? pairs[t].positive : pairs[t].reverse)),
   ];
 }

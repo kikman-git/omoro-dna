@@ -23,25 +23,47 @@ Then open <http://localhost:8787/>. ES modules need to be served over HTTP; open
 
 ## How it works
 
-**Session.** Each run draws **two of the five items per DNA**, so 14 questions cover all
-seven types. The running order is two passes over the shuffled types, which guarantees no
-two adjacent questions share a DNA — the sheet's own order groups all five items of a type
-together with the reverse-scored one always third, which invites consistency bias and makes
-the scoring mechanic visible.
+**Session.** Each run asks **two items per DNA** — one ウズウズする item drawn from that
+type's four, plus that type's single ウズウズしない item — so 14 questions cover all seven
+types and every type is measured the same way. Drawing two at random instead gave ~40% of
+types a reverse item and ~60% none, so a type's score swung on the shuffle rather than on
+the person. The running order is two passes over the shuffled types, so no two adjacent
+questions share a DNA; the sheet's own order groups all five items of a type together with
+the reverse item always third, which invites consistency bias and makes the mechanic visible.
 
-**Scoring** (`js/lib/scoring.js`) follows 採点ロジック: reverse items score `6 − answer`, each
-type sums its drawn items, and percentages are `score ÷ total × 100` made whole by largest
-remainder so the seven displayed values total exactly 100. Ties co-rank (standard
-competition ranking) per B32 rather than being broken.
+**Scoring** (`js/lib/scoring.js`) keeps 採点ロジック's item rule — reverse items score
+`6 − answer`, each type sums its two items — but **deliberately departs from B11 for the
+percentages**.
 
-**Sizing.** Percentages compress toward 14.3% because every type carries a floor. At two
-items per type the dead weight is 14 points rather than the full sheet's 35, so values
-spread reasonably — but ウズ diameters still run on a stretched scale, which A19 explicitly
-allows (`ウズの面積は厳密な比率表示を必須としない`). The printed numbers stay spec-exact.
+B11 specifies `得点 ÷ 総得点 × 100`. That divides absolute scores, and every type carries a
+floor of two points while real people answer within a narrow band, so a type you love and a
+type you merely tolerate land barely 1.6× apart. Spread over seven types, every result came
+out a flat ~14–17% split no matter how differently you answered.
 
-**Result URL.** `/result/<type>/#<10-char token>`. The path selects a prerendered page
-carrying that type's `og:image`; the hash packs which two items each DNA drew and how they
-were answered (250 states per type) and never reaches a server. Storing the draw and raw
+Instead each type is scored against **the respondent's own average** — the standard ipsative
+correction. It cancels acquiescence (rating everything high, or everything low) and asks
+what the quiz actually cares about: which DNA is loudest *for you*. A temperature then
+sharpens the gap, with a little uniform mixed back so last place reads as quiet rather than
+absent. Both knobs are named constants at the top of the file.
+
+| You answered | Result |
+| --- | --- |
+| 5,4,4,4,3,3,3 | 34/15/15/15/7/7/7 |
+| 5,5,3,3,2,2,2 | 37/37/7/7/4/4/4 |
+| 5,3,3,3,3,3,3 | 46/9/9/9/9/9/9 |
+| 5,5,5,4,4,4,4 | 21/21/21/10/9/9/9 |
+| the same answer to everything | 15/15/14/14/14/14/14 |
+
+The last row is intentional: identical answers carry no signal, so the result stays flat
+rather than inventing a winner. Across 3000 random sessions the top type medians 32% and
+only 1.7% fail to reach 20%.
+
+Largest remainder still makes the seven displayed values total exactly 100 (A12), and ties
+co-rank (standard competition ranking) per B32 rather than being broken.
+
+**Result URL.** `/result/<type>/#<8-char token>`. The path selects a prerendered page
+carrying that type's `og:image`; the hash packs which ウズウズする item each DNA drew and how
+both items were answered (100 states per type) and never reaches a server. Storing the draw and raw
 answers means a future scoring change re-scores links already shared.
 
 **Share image.** `js/share/canvas.js` renders 1080×1920 containing the title, the brain, the

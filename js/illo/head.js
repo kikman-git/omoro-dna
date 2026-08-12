@@ -31,17 +31,16 @@ export const SLOTS = [
   { x: 545, y: 498, cap: 50 },
 ];
 
-// A session answers two items per DNA, so type scores run 2–10 and percentages spread
-// reasonably. A19 still frees the ウズ area from strict proportionality, so radii run
-// on a stretched scale while the printed numbers stay spec-exact.
+// Percentages now separate properly (see js/lib/scoring.js), so radii can track them
+// closely rather than leaning on the stretch A19 permits. The remaining floor keeps
+// seventh place drawn rather than vanishing.
 export function spiralRadii(percentages) {
   const max = Math.max(...percentages);
   const min = Math.min(...percentages);
   const span = Math.max(max - min, 1);
   return percentages.map((p, i) => {
-    const relative = (p - min) / span;
-    const stretched = Math.pow(relative, 0.72);
-    return SLOTS[i].cap * lerp(0.66, 1, clamp(stretched, 0, 1));
+    const relative = clamp((p - min) / span, 0, 1);
+    return SLOTS[i].cap * lerp(0.5, 1, Math.pow(relative, 0.85));
   });
 }
 

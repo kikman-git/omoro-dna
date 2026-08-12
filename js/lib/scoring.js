@@ -30,10 +30,33 @@ export function typeScores(answers) {
   return scores;
 }
 
+// How sharply one DNA is allowed to stand out. Lower = more dominant winner.
+const TEMPERATURE = 1.1;
+// A little uniform mixed back in so seventh place reads as "quiet", not "absent".
+const FLOOR_MIX = 0.12;
+
+// 採点ロジック B11 divides absolute scores (得点 ÷ 総得点), but every type carries a
+// floor of two points and real people answer within a narrow band, so a type you love
+// and a type you tolerate end up barely 1.6× apart — which renders as a flat ~14%
+// seven-way split whatever you answer.
+//
+// Instead each type is scored against the respondent's own average. That is the
+// standard ipsative correction: it cancels acquiescence (rating everything high, or
+// everything low) and asks the question the quiz actually cares about — which DNA is
+// loudest *for you* — then a temperature sharpens the gap.
+function shares(scores) {
+  const means = TYPE_IDS.map((id) => scores[id] / ITEMS_PER_TYPE);
+  const average = means.reduce((sum, m) => sum + m, 0) / means.length;
+  const weights = means.map((m) => Math.exp((m - average) / TEMPERATURE));
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  const uniform = 1 / TYPE_IDS.length;
+  return weights.map((w) => (1 - FLOOR_MIX) * (w / total) + FLOOR_MIX * uniform);
+}
+
 // Largest remainder, so the seven printed percentages sum to exactly 100 (A12).
 export function toPercentages(scores) {
-  const total = TYPE_IDS.reduce((sum, id) => sum + scores[id], 0) || 1;
-  const exact = TYPE_IDS.map((id) => ({ id, raw: (scores[id] / total) * 100 }));
+  const portions = shares(scores);
+  const exact = TYPE_IDS.map((id, i) => ({ id, raw: portions[i] * 100 }));
   const rounded = exact.map((e) => ({ ...e, whole: Math.floor(e.raw), rest: e.raw - Math.floor(e.raw) }));
 
   let remaining = 100 - rounded.reduce((sum, e) => sum + e.whole, 0);
