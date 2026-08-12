@@ -165,8 +165,13 @@ The generator writes straight into `og/`. Re-run only when the copy or palette c
 1. **Set the origin.** `og:image` must be an absolute URL. `result/*/index.html` currently
    carries the placeholder `https://omoro-dna.example` — replace it (the generator in
    `tools/` that produced those files has the constant near the top).
-2. Serve the folder from the **domain root** — internal links and asset paths are absolute.
+2. Any static host works, and the folder does **not** have to sit at a domain root —
+   assets resolve relative to their own location and routes resolve against
+   `import.meta.url`, so `example.com/` and `example.com/preview/omoro/` both work.
 3. Nothing else. There is no build, no environment config and no server.
+
+Opening `index.html` from Finder will **not** work and cannot be made to: browsers block
+`<script type="module">` on the `file://` origin. It needs a host, or `tools/serve.py`.
 
 ## Layout
 

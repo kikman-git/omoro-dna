@@ -13,6 +13,10 @@ import { renderShareImage } from './share/canvas.js';
 const STORAGE_KEY = 'omoro-dna.progress.v1';
 const root = document.getElementById('app');
 
+// Routes are resolved against where this module actually lives, so the app works
+// served from a domain root or from any subdirectory.
+const BASE = new URL('../', import.meta.url).pathname;
+
 const state = {
   picks: [],
   answers: {},
@@ -49,7 +53,7 @@ function mount(node) {
 
 function resultUrl(result) {
   const main = result.ranked.find((entry) => entry.rank === 1);
-  return `/result/${main.typeId}/#${encodeSession(state.answers)}`;
+  return `${BASE}result/${main.typeId}/#${encodeSession(state.answers)}`;
 }
 
 // A fresh draw each time — see drawSession. Persisted immediately so a reload
@@ -64,8 +68,8 @@ function beginSession() {
 
 function showLanding({ replace = false } = {}) {
   const hasProgress = Object.keys(state.answers).length > 0 && !isComplete(state.answers);
-  if (location.pathname !== '/' || location.hash) {
-    history[replace ? 'replaceState' : 'pushState']({ screen: 'landing' }, '', '/');
+  if (location.pathname !== BASE || location.hash) {
+    history[replace ? 'replaceState' : 'pushState']({ screen: 'landing' }, '', BASE);
   }
   mount(renderLanding({
     hasProgress,
@@ -153,7 +157,10 @@ function showError() {
 // /result/<type>/#<14-char token> — the path picks the prerendered page carrying
 // that type's og:image, the hash carries the answers and never reaches a server.
 function route() {
-  const match = location.pathname.match(/^\/result\/([a-z]+)\/?$/);
+  const path = location.pathname.startsWith(BASE)
+    ? location.pathname.slice(BASE.length)
+    : location.pathname.replace(/^\//, '');
+  const match = path.match(/^result\/([a-z]+)\/?$/);
   if (!match) {
     showLanding({ replace: true });
     return;

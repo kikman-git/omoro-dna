@@ -7,8 +7,12 @@
 
 import { circlePath, lerp, clamp } from '../lib/geom.js';
 
-export const HEAD_IMAGE = { src: '/assets/head.png', width: 729, height: 705 };
-export const SCAN_IMAGE = { src: '/assets/head-scan.png', width: 655, height: 696 };
+// Resolved against this module rather than the domain root, so the app works served
+// from a subdirectory as happily as from a root domain.
+const asset = (name) => new URL(`../../assets/${name}`, import.meta.url).href;
+
+export const HEAD_IMAGE = { src: asset('head.png'), width: 729, height: 705 };
+export const SCAN_IMAGE = { src: asset('head-scan.png'), width: 655, height: 696 };
 export const HEAD_BOX = { width: HEAD_IMAGE.width, height: HEAD_IMAGE.height };
 
 // Margin around the artwork so the confetti has somewhere to sit that isn't the face.
