@@ -1,4 +1,4 @@
-import { h, lines } from '../lib/dom.js';
+import { h, lines, prefersReducedMotion } from '../lib/dom.js';
 import { COPY } from '../copy.js';
 import { TYPE_BY_ID } from '../data/types.js';
 import { cardGroups } from '../lib/scoring.js';
@@ -15,6 +15,50 @@ const swatch = (type) =>
 const chevron = () =>
   svgRoot({ viewBox: '0 0 12 12', className: 'legend__chevron', width: 12, height: 12 },
     [svgPath('M2.5,4.5 L6,8 L9.5,4.5', strokeAttrs('currentColor', 1.8))]);
+
+// Testers did not realise the analysis continued below the fold, so the answer is
+// stated in words at the very top rather than left implicit in the illustration.
+function verdict(mainEntries) {
+  const primary = TYPE_BY_ID[mainEntries[0].typeId];
+  const names = [];
+  mainEntries.forEach((entry, i) => {
+    if (i) names.push(h('span', { class: 'verdict__and' }, COPY.result.verdictTied));
+    names.push(h('strong', {}, TYPE_BY_ID[entry.typeId].nameJa));
+  });
+
+  return h('div', {
+    class: 'verdict',
+    style: `--tone:${primary.color};--tone-ink:${primary.ink}`,
+  }, [
+    h('span', { class: 'verdict__kind' }, [
+      emblem(RANK_BADGES.main, { size: 20, color: primary.ink }),
+      h('span', {}, COPY.result.cards.main),
+    ]),
+    h('p', { class: 'verdict__lead' }, COPY.result.verdictLead),
+    h('p', { class: 'verdict__name' }, names),
+    h('p', { class: 'verdict__pct' }, [
+      h('strong', {}, String(mainEntries[0].percent)),
+      h('span', {}, '%'),
+    ]),
+    // With co-ranked mains, one type's catchphrase would misrepresent the other.
+    mainEntries.length === 1 ? h('p', { class: 'verdict__tagline' }, primary.tagline) : null,
+  ]);
+}
+
+function scrollCue(targetId) {
+  return h('button', {
+    class: 'scroll-cue',
+    type: 'button',
+    onclick: () => {
+      const target = document.getElementById(targetId);
+      if (target) target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    },
+  }, [
+    h('span', {}, COPY.result.scrollCue),
+    svgRoot({ viewBox: '0 0 16 16', className: 'scroll-cue__arrow', width: 16, height: 16 },
+      [svgPath('M3,6 L8,11 L13,6', strokeAttrs('currentColor', 2))]),
+  ]);
+}
 
 // A wide tie would otherwise render five or more identical cards under one heading.
 // Past four co-ranked types the group collapses to a single card that names them all.
@@ -146,6 +190,7 @@ export function renderResult({ result, onShare, onCopyLink, onRetake }) {
       h('p', { class: 'brand-kicker' }, COPY.result.heroCaption),
       h('h1', { class: 'result-title' }, lines(COPY.result.title)),
     ]),
+    verdict(mainTypes),
     h('div', { class: 'result-hero' }, brainHero(result.ranked, { seed: 11 })),
     h('div', { class: 'summary-strip' }, [
       ...result.ranked.map((entry) => {
@@ -157,7 +202,8 @@ export function renderResult({ result, onShare, onCopyLink, onRetake }) {
         ]);
       }),
     ]),
-    h('div', { class: 'cards' }, groups.map(resultCard)),
+    scrollCue('dna-cards'),
+    h('div', { class: 'cards', id: 'dna-cards' }, groups.map(resultCard)),
     scanBlock(mainTypes),
     waveDivider(720),
     legend(result.ranked),

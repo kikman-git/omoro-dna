@@ -46,6 +46,9 @@ export const COPY = {
     },
     hiddenNote:
       'いつも前面に出るわけではないけれど、ふとした瞬間にひょっこり顔を出す、あなたらしいウズ。',
+    verdictLead: 'あなたのメインDNAは',
+    verdictTied: 'と',
+    scrollCue: '3つのDNAをくわしく見る',
     tiedBadge: '同率',
     tiedMany: (count, rank) => `${count}タイプが同率${rank}位でした。無理にひとつへ決めず、そのまま並べています。`,
     scanTitle: '勝手にOMORO DNAスキャン！',

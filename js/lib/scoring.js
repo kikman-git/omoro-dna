@@ -9,6 +9,7 @@
 
 import { QUESTIONS, ITEMS_PER_TYPE } from '../data/questions.js';
 import { TYPE_IDS } from '../data/types.js';
+import { clamp } from './geom.js';
 
 export const ANSWER_SCALE = [
   { value: 5, label: 'とてもウズウズする' },
@@ -31,23 +32,38 @@ export function typeScores(answers) {
 }
 
 // How sharply one DNA is allowed to stand out. Lower = more dominant winner.
-const TEMPERATURE = 1.1;
+const TEMPERATURE = 0.9;
 // A little uniform mixed back in so seventh place reads as "quiet", not "absent".
-const FLOOR_MIX = 0.12;
+const FLOOR_MIX = 0.08;
+// Below this much variation between types, treat the answers as genuinely undecided
+// rather than magnifying rounding noise into a winner.
+const SPREAD_FLOOR = 0.55;
+// Keeps a lone outlier from taking the entire chart.
+const Z_CAP = 1.8;
 
 // 採点ロジック B11 divides absolute scores (得点 ÷ 総得点), but every type carries a
 // floor of two points and real people answer within a narrow band, so a type you love
 // and a type you tolerate end up barely 1.6× apart — which renders as a flat ~14%
 // seven-way split whatever you answer.
 //
-// Instead each type is scored against the respondent's own average. That is the
-// standard ipsative correction: it cancels acquiescence (rating everything high, or
-// everything low) and asks the question the quiz actually cares about — which DNA is
-// loudest *for you* — then a temperature sharpens the gap.
+// Instead each type is scored against the respondent's own average and divided by
+// their own spread. Centring is the standard ipsative correction — it cancels
+// acquiescence, the habit of rating everything high or everything low. Dividing by the
+// spread is what makes the result depend on the *shape* of someone's preferences
+// rather than how wide a range they happened to use: pairing each type's positive item
+// with its reverse item means anyone who sits on the fence for the negatively-worded
+// half lands all seven means within half a point, and an absolute scale cannot separate
+// that. A temperature then sharpens the standardised gap.
 function shares(scores) {
   const means = TYPE_IDS.map((id) => scores[id] / ITEMS_PER_TYPE);
   const average = means.reduce((sum, m) => sum + m, 0) / means.length;
-  const weights = means.map((m) => Math.exp((m - average) / TEMPERATURE));
+  const variance = means.reduce((sum, m) => sum + (m - average) ** 2, 0) / means.length;
+  const spread = Math.max(Math.sqrt(variance), SPREAD_FLOOR);
+
+  const weights = means.map((m) => {
+    const z = clamp((m - average) / spread, -Z_CAP, Z_CAP);
+    return Math.exp(z / TEMPERATURE);
+  });
   const total = weights.reduce((sum, w) => sum + w, 0);
   const uniform = 1 / TYPE_IDS.length;
   return weights.map((w) => (1 - FLOOR_MIX) * (w / total) + FLOOR_MIX * uniform);

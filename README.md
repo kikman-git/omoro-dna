@@ -9,11 +9,12 @@ Static site — no build step, no framework, no backend, no analytics.
 ## Running it
 
 ```sh
-python3 -m http.server 8787
+python3 tools/serve.py
 ```
 
 Then open <http://localhost:8787/>. ES modules need to be served over HTTP; opening
-`index.html` from Finder will not work.
+`index.html` from Finder will not work. `tools/serve.py` is `http.server` plus
+`Cache-Control: no-store`, without which Chrome keeps serving edited modules from cache.
 
 | Path | What it is |
 | --- | --- |
@@ -40,23 +41,31 @@ floor of two points while real people answer within a narrow band, so a type you
 type you merely tolerate land barely 1.6× apart. Spread over seven types, every result came
 out a flat ~14–17% split no matter how differently you answered.
 
-Instead each type is scored against **the respondent's own average** — the standard ipsative
-correction. It cancels acquiescence (rating everything high, or everything low) and asks
-what the quiz actually cares about: which DNA is loudest *for you*. A temperature then
-sharpens the gap, with a little uniform mixed back so last place reads as quiet rather than
-absent. Both knobs are named constants at the top of the file.
+Instead each type is scored against **the respondent's own average, divided by their own
+spread**. Centring is the standard ipsative correction — it cancels acquiescence, the habit
+of rating everything high or everything low. Dividing by the spread is what makes the result
+depend on the *shape* of someone's preferences rather than the range they happened to use:
+because each type pairs a positive item with its reverse item, anyone who sits on the fence
+for the negatively-worded half lands all seven means within half a point, and no absolute
+scale can separate that. A temperature then sharpens the standardised gap, with a little
+uniform mixed back so last place reads as quiet rather than absent.
+
+`TEMPERATURE`, `FLOOR_MIX`, `SPREAD_FLOOR` and `Z_CAP` at the top of the file are the knobs —
+lower temperature means a more dominant winner.
 
 | You answered | Result |
 | --- | --- |
-| 5,4,4,4,3,3,3 | 34/15/15/15/7/7/7 |
-| 5,5,3,3,2,2,2 | 37/37/7/7/4/4/4 |
-| 5,3,3,3,3,3,3 | 46/9/9/9/9/9/9 |
-| 5,5,5,4,4,4,4 | 21/21/21/10/9/9/9 |
+| two loves, fence-sat the reverse items | 32/31/12/12/5/5/3 |
+| the same two loves, answered consistently | 32/32/12/12/5/5/2 |
+| one clear love | 54/15/15/4/4/4/4 |
+| one clear dislike, rest even | 17/16/16/16/16/16/3 |
+| three-way top | 28/27/27/6/6/3/3 |
 | the same answer to everything | 15/15/14/14/14/14/14 |
 
-The last row is intentional: identical answers carry no signal, so the result stays flat
-rather than inventing a winner. Across 3000 random sessions the top type medians 32% and
-only 1.7% fail to reach 20%.
+The first two rows matter: standardising makes the result robust to *how* someone treats the
+reverse-worded items, which it was not before. The last row is intentional — identical
+answers carry no signal, so the result stays flat rather than inventing a winner. Across
+3000 random sessions the top type medians 41%.
 
 Largest remainder still makes the seven displayed values total exactly 100 (A12), and ties
 co-rank (standard competition ranking) per B32 rather than being broken.
@@ -65,6 +74,11 @@ co-rank (standard competition ranking) per B32 rather than being broken.
 carrying that type's `og:image`; the hash packs which ウズウズする item each DNA drew and how
 both items were answered (100 states per type) and never reaches a server. Storing the draw and raw
 answers means a future scoring change re-scores links already shared.
+
+**Result screen.** The winning DNA is stated in words in a banner directly under the title,
+above the fold — testers seeing only the illustration did not realise the analysis continued
+below — followed by the brain, the seven-way summary, and a 「くわしく見る」 button that scrolls
+to the three cards.
 
 **Share image.** `js/share/canvas.js` renders 1080×1920 containing the title, the brain, the
 top three DNA and all seven percentages (A39). Web Share API Level 2 hands the PNG to
