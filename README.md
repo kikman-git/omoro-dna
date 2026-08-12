@@ -22,6 +22,8 @@ Then open <http://localhost:8787/>. ES modules need to be served over HTTP; open
 | `/style.html` | Illustration style guide: palette contrast, the seven ウズ in colour and greyscale, slot layout, hero at three answer distributions |
 | `/tools/og-generator.html` | Regenerates the link-preview images (see below) |
 
+日本語版の仕様差分メモ: [`docs/採点ロジックの変更点.md`](docs/採点ロジックの変更点.md)
+
 ## How it works
 
 **Session.** Each run asks **two items per DNA** — one ウズウズする item drawn from that
