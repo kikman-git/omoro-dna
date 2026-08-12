@@ -1,0 +1,115 @@
+/* OMORO DNA design tokens. Light only by design — the palette is a cream-paper
+   system and a dark inversion would break the contrast tuning A40 depends on. */
+
+/* Zen Maru Gothic (SIL OFL), subset to the 649 glyphs this app can render — the
+   35 questions, 7 type definitions and fixed chrome are all known ahead of time.
+   Re-run tools/subset-fonts.sh if the copy changes. */
+@font-face {
+  font-family: 'Zen Maru Gothic';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/assets/fonts/ZenMaruGothic-500.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Zen Maru Gothic';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/fonts/ZenMaruGothic-700.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Zen Maru Gothic';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('/assets/fonts/ZenMaruGothic-900.subset.woff2') format('woff2');
+}
+
+:root {
+  --paper: #faf6ec;
+  --paper-raised: #fffdf7;
+  --paper-sunk: #f3eee1;
+
+  --ink: #23201b;
+  --ink-soft: #5c564c;
+  --ink-faint: #a39c90;
+  --hairline: #e4ddcb;
+
+  --blush: #f6d9c4;
+
+  /* 7色ルール — 結果画面仕様 §3 */
+  --t-visionary: #0072b2;
+  --t-supporter: #009e73;
+  --t-challenger: #d55e00;
+  --t-connector: #f0e442;
+  --t-analyzer: #7a7a7a;
+  --t-explorer: #56b4e9;
+  --t-creator: #cc79a7;
+
+  /* Darkened for text and hairlines: the spec hues clear 4.5:1 on cream only for
+     Visionary, so everything else gets an ink twin. */
+  --t-visionary-ink: #00699f;
+  --t-supporter-ink: #00785a;
+  --t-challenger-ink: #b04e00;
+  --t-connector-ink: #7a6c00;
+  --t-analyzer-ink: #5e5e5e;
+  --t-explorer-ink: #1b719b;
+  --t-creator-ink: #a2537f;
+
+  /* Yellow cannot hold an edge against cream on its own. */
+  --t-connector-edge: #9c8700;
+
+  --stroke-hair: 2;
+  --stroke-line: 3.4;
+  --stroke-bold: 5;
+
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 18px;
+  --space-5: 26px;
+  --space-6: 38px;
+  --space-7: 56px;
+
+  --shadow-card: 0 2px 0 rgba(35, 32, 27, 0.04), 0 10px 26px -14px rgba(35, 32, 27, 0.28);
+  --shadow-lift: 0 3px 0 rgba(35, 32, 27, 0.05), 0 18px 40px -18px rgba(35, 32, 27, 0.32);
+
+  --font-display: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans',
+    'Yu Gothic', system-ui, sans-serif;
+  --font-body: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans',
+    'Yu Gothic', system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

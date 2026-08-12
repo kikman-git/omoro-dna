@@ -1,0 +1,88 @@
+// 採点ロジック, implemented as specified: reverse items score 6 − answer, and
+// percentages are score ÷ total × 100 made whole by largest remainder so the seven
+// displayed values total 100.
+//
+// A session answers two items per DNA, so a type score is 2–10 rather than the
+// sheet's 5–25. That also eases the compression the full 35-item version had: the
+// dead-weight floor drops from 35 points to 14, so real answers spread out instead
+// of bunching around 14%.
+
+import { QUESTIONS, ITEMS_PER_TYPE } from '../data/questions.js';
+import { TYPE_IDS } from '../data/types.js';
+
+export const ANSWER_SCALE = [
+  { value: 5, label: 'とてもウズウズする' },
+  { value: 4, label: '少しウズウズする' },
+  { value: 3, label: 'どちらともいえない' },
+  { value: 2, label: 'あまりウズウズしない' },
+  { value: 1, label: 'まったくウズウズしない' },
+];
+
+export const itemScore = (answer, reverse) => (reverse ? 6 - answer : answer);
+
+export function typeScores(answers) {
+  const scores = Object.fromEntries(TYPE_IDS.map((id) => [id, 0]));
+  for (const question of QUESTIONS) {
+    const answer = answers[question.id];
+    if (!answer) continue;
+    scores[question.type] += itemScore(answer, question.reverse);
+  }
+  return scores;
+}
+
+// Largest remainder, so the seven printed percentages sum to exactly 100 (A12).
+export function toPercentages(scores) {
+  const total = TYPE_IDS.reduce((sum, id) => sum + scores[id], 0) || 1;
+  const exact = TYPE_IDS.map((id) => ({ id, raw: (scores[id] / total) * 100 }));
+  const rounded = exact.map((e) => ({ ...e, whole: Math.floor(e.raw), rest: e.raw - Math.floor(e.raw) }));
+
+  let remaining = 100 - rounded.reduce((sum, e) => sum + e.whole, 0);
+  const queue = [...rounded].sort((a, b) => b.rest - a.rest || scores[b.id] - scores[a.id]);
+  for (let i = 0; i < queue.length && remaining > 0; i++, remaining--) queue[i].whole += 1;
+
+  return Object.fromEntries(rounded.map((e) => [e.id, e.whole]));
+}
+
+// Standard competition ranking: two types tied for 1st are both rank 1, and the
+// next type is rank 3. B32 asks for co-ranks rather than a forced winner.
+export function rankTypes(scores) {
+  const sorted = [...TYPE_IDS].sort((a, b) => scores[b] - scores[a] || TYPE_IDS.indexOf(a) - TYPE_IDS.indexOf(b));
+  const ranked = [];
+  sorted.forEach((id, index) => {
+    const previous = ranked[index - 1];
+    const rank = previous && scores[id] === scores[previous.typeId] ? previous.rank : index + 1;
+    ranked.push({ typeId: id, score: scores[id], rank });
+  });
+  return ranked.map((entry) => ({
+    ...entry,
+    tied: ranked.filter((other) => other.rank === entry.rank).length > 1,
+  }));
+}
+
+export function buildResult(answers) {
+  const scores = typeScores(answers);
+  const percentages = toPercentages(scores);
+  const ranked = rankTypes(scores).map((entry) => ({ ...entry, percent: percentages[entry.typeId] }));
+  return { scores, percentages, ranked, headline: ranked.filter((e) => e.rank === 1) };
+}
+
+// A session draws two items per DNA, so completeness means every type has both.
+export const isComplete = (answers) =>
+  TYPE_IDS.every((type) =>
+    QUESTIONS.filter((q) => q.type === type && answers[q.id] >= 1 && answers[q.id] <= 5)
+      .length >= ITEMS_PER_TYPE);
+
+// The three result cards: ranks 1, 2 and 3, with every co-ranked type included.
+export function cardGroups(ranked) {
+  const labels = [
+    { rank: 1, key: 'main', label: 'メインDNA' },
+    { rank: 2, key: 'sub', label: 'サブDNA' },
+    { rank: 3, key: 'hidden', label: 'かくれDNA' },
+  ];
+  const present = [...new Set(ranked.map((e) => e.rank))].sort((a, b) => a - b).slice(0, 3);
+  return present.map((rank, index) => ({
+    ...labels[index],
+    rank,
+    members: ranked.filter((e) => e.rank === rank),
+  }));
+}

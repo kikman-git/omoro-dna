@@ -1,0 +1,97 @@
+// The 35 questions, verbatim from the 質問一覧 sheet. `id` is that sheet's 質問No.
+// and stays the stable identity everywhere — scoring, URL encoding, QA.
+//
+// A session asks fourteen of them: two per DNA, drawn at random. See drawSession.
+
+import { TYPE_IDS } from './types.js';
+
+export const QUESTIONS = [
+  { id: 1, type: 'visionary', reverse: false, text: '『10年後、どうなっていたい？』という話になると、つい熱くなる。気づけば話が少し長め。' },
+  { id: 2, type: 'visionary', reverse: false, text: '目の前の地味な作業も、その先で誰かが喜ぶ未来が見えると、急に意味のある一歩に変わる。' },
+  { id: 3, type: 'visionary', reverse: true, text: '壮大な未来より、今日の作業だけ分かれば十分。『そもそも何のため？』は、考えなくてもあまり困らない。' },
+  { id: 4, type: 'visionary', reverse: false, text: '『できるかどうか』を考える前に、『実現したら、誰がワクワクするだろう』と想像してしまう。' },
+  { id: 5, type: 'visionary', reverse: false, text: 'まだ輪郭のない未来を語り、仲間の目がキラッと変わる瞬間に、心の中で小さくガッツポーズする。' },
+
+  { id: 6, type: 'supporter', reverse: false, text: '後輩や仲間が一皮むけた瞬間に立ち会うと、自分のことのようにうれしい。むしろ、ちょっと泣きそうになる。' },
+  { id: 7, type: 'supporter', reverse: false, text: '『ありがとう』のひとことがあると、疲れていたはずなのに、もうひと仕事できそうな気がする。' },
+  { id: 8, type: 'supporter', reverse: true, text: '自分の担当さえ終われば、周りが困っていてもあまり気にならない。助けを求められるまで、そっとしておきたい。' },
+  { id: 9, type: 'supporter', reverse: false, text: '困っている人に気づくと、自分の作業中でも『大丈夫？』が先に口から出る。' },
+  { id: 10, type: 'supporter', reverse: false, text: '誰かが安心して本音を話し始めた瞬間、『ここまで待ってよかった』と静かにうれしくなる。' },
+
+  { id: 11, type: 'challenger', reverse: false, text: '考えるより先に手が動いている。『まず、やってみよう』が、だいたい口ぐせだ。' },
+  { id: 12, type: 'challenger', reverse: false, text: '新しいプロジェクトの立ち上げと聞くと、詳しい説明の前に手を挙げたくなる。' },
+  { id: 13, type: 'challenger', reverse: true, text: '前例・正解・許可が全部そろうまで、動かないほうが安心だ。最初の一歩は、できれば誰かにお願いしたい。' },
+  { id: 14, type: 'challenger', reverse: false, text: 'ピンチになると、なぜか少し燃える。自分でも『今なの？』と思うけれど、燃える。' },
+  { id: 15, type: 'challenger', reverse: false, text: '完成度が6割でも、一度世に出して反応を見たほうが、会議を重ねるより前に進めると思う。' },
+
+  { id: 16, type: 'connector', reverse: false, text: '『この情報と、あの技術を組み合わせたら面白そう』と、頼まれていないのに考えてしまう。' },
+  { id: 17, type: 'connector', reverse: false, text: '人の話を聞きながら、『この人の得意と、あの案件がつながりそう』と頭の中で勝手に線を引いている。' },
+  { id: 18, type: 'connector', reverse: true, text: '違う部署や専門の話は、混ぜるほどややこしくなると思う。餅は餅屋、島は島のままが平和だ。' },
+  { id: 19, type: 'connector', reverse: false, text: 'バラバラだった人・情報・アイデアが一本につながる瞬間が、パズルの最後の一片くらい気持ちいい。' },
+  { id: 20, type: 'connector', reverse: false, text: '意見がかみ合わない場で、『つまり、共通しているのはここですよね』と橋をかけたくなる。' },
+
+  { id: 21, type: 'analyzer', reverse: false, text: '複雑な仕様やコードの全体像が一本につながった瞬間、表情には出なくても、内心かなり盛り上がっている。' },
+  { id: 22, type: 'analyzer', reverse: false, text: '曖昧なルールやバラバラの情報を見ると、分類して、順番をつけて、筋道を通したくなる。' },
+  { id: 23, type: 'analyzer', reverse: true, text: '情報が多少ごちゃごちゃでも、勢いで進めば何とかなると思う。整理やルールづくりは、正直ちょっと後回しにしたい。' },
+  { id: 24, type: 'analyzer', reverse: false, text: 'すぐ答えるより、一度持ち帰って静かに考えたほうが、精度の高い答えを出せる。脳内には『ただいま整理中』が表示される。' },
+  { id: 25, type: 'analyzer', reverse: false, text: '不具合の原因が『たぶんこれ』ではなく、筋道立てて説明できた瞬間に、事件を解決した名探偵の気分になる。' },
+
+  { id: 26, type: 'explorer', reverse: false, text: '知らない言葉に出会うと、調べずにいられない。ひとつ調べたはずが、気づけば検索の迷宮にいる。' },
+  { id: 27, type: 'explorer', reverse: false, text: '行ったことのない店・場所・ジャンルには、『何かあるかも』というだけで足を踏み入れたくなる。' },
+  { id: 28, type: 'explorer', reverse: true, text: '今ある知識といつもの方法で十分だと思う。知らないことや『なぜ？』は、必要になるまで開けないでおきたい。' },
+  { id: 29, type: 'explorer', reverse: false, text: '『それ、まだ誰もやっていないよ』と言われると、不安より先に、ちょっと目が輝く。' },
+  { id: 30, type: 'explorer', reverse: false, text: 'みんなが見過ごす小さな違和感や数字の変化を見つけると、『ここには、何かがある』と、インサイトという名の宝を掘り当てたくなる。' },
+
+  { id: 31, type: 'creator', reverse: false, text: '資料のフォントや色がバラバラだと、話を聞きながら、こっそり直したくなる。' },
+  { id: 32, type: 'creator', reverse: false, text: '相手の『いい感じにしたい』という曖昧な想いから、世界観の輪郭が見えた瞬間にワクワクする。' },
+  { id: 33, type: 'creator', reverse: true, text: '要件を満たしていれば、見た目や言葉のニュアンスはそれほど気にならない。『動けばOK』で、気持ちよく完成といえる。' },
+  { id: 34, type: 'creator', reverse: false, text: '頭の中のイメージが、文章・デザイン・コードなどのカタチになった瞬間、心の中でガッツポーズする。' },
+  { id: 35, type: 'creator', reverse: false, text: 'ほんの少しの余白や言葉の違いで、伝わり方がガラッと変わることに気づくと、最後まで磨きたくなる。' },
+];
+
+const BY_ID = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
+const BY_TYPE = Object.fromEntries(TYPE_IDS.map((id) => [id, QUESTIONS.filter((q) => q.type === id)]));
+
+export const questionById = (id) => BY_ID[id];
+export const questionsByIds = (ids) => ids.map((id) => BY_ID[id]);
+export const ITEMS_PER_TYPE = 2;
+export const TOTAL_QUESTIONS = TYPE_IDS.length * ITEMS_PER_TYPE;
+
+// Position of a question inside its own type block, 0–4. The sheet numbers items
+// 1–35 grouped by type in TYPE_IDS order, so this is derivable from the id.
+export const itemIndex = (id) => (id - 1) % 5;
+export const typeIndex = (id) => Math.floor((id - 1) / 5);
+export const questionFor = (type, item) => BY_ID[TYPE_IDS.indexOf(type) * 5 + item + 1];
+
+// A session asks two items per DNA, drawn at random from that type's five. The
+// running order is built as two passes over the shuffled types so no two adjacent
+// questions share a DNA — consecutive same-theme items invite consistency bias and
+// make the scoring mechanic visible.
+export function drawSession(random = Math.random) {
+  const chosen = Object.fromEntries(TYPE_IDS.map((typeId) => {
+    const pool = [...BY_TYPE[typeId]];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return [typeId, pool.slice(0, ITEMS_PER_TYPE).map((q) => q.id)];
+  }));
+
+  const shuffle = (list) => {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+
+  const first = shuffle(TYPE_IDS);
+  const second = shuffle(TYPE_IDS);
+  if (second[0] === first[first.length - 1]) [second[0], second[1]] = [second[1], second[0]];
+
+  return [
+    ...first.map((typeId) => chosen[typeId][0]),
+    ...second.map((typeId) => chosen[typeId][1]),
+  ];
+}

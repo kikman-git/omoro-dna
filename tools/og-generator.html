@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>OG画像ジェネレーター｜OMORO DNA</title>
+<link rel="stylesheet" href="/css/tokens.css">
+<style>
+  body { padding: 32px; }
+  h1 { font-size: 20px; }
+  p { color: var(--ink-soft); font-size: 14px; line-height: 1.9; max-width: 70ch; }
+  #out { display: grid; gap: 18px; margin-top: 24px; }
+  #out img { width: 100%; max-width: 620px; border: 1px solid var(--hairline); border-radius: 12px; display: block; }
+  #log { font-size: 13px; color: var(--ink-soft); white-space: pre-line; }
+</style>
+</head>
+<body>
+<h1>OG画像ジェネレーター</h1>
+<p>リンクプレビュー用の7枚（1200×630）を書き出します。<code>python3 tools/og-writer.py</code> を起動した状態でこのページを開くと、<code>og/</code> に直接保存されます。コピー変更時のみ再実行してください。</p>
+<div id="log"></div>
+<div id="out"></div>
+<script type="module" src="/tools/og-generator.js"></script>
+</body>
+</html>
