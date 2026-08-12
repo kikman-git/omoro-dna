@@ -1,7 +1,7 @@
 import { h, lines, prefersReducedMotion } from '../lib/dom.js';
 import { COPY } from '../copy.js';
 import { TYPE_BY_ID } from '../data/types.js';
-import { cardGroups } from '../lib/scoring.js';
+import { cardGroups, TIE_LIST_LIMIT } from '../lib/scoring.js';
 import { brainHero, spiralMark, emblem, waveDivider } from '../illo/scenes.js';
 import { EMBLEMS, RANK_BADGES } from '../illo/marks.js';
 import { svgRoot, path as svgPath, strokeAttrs } from '../lib/svg.js';
@@ -20,11 +20,16 @@ const chevron = () =>
 // stated in words at the very top rather than left implicit in the illustration.
 function verdict(mainEntries) {
   const primary = TYPE_BY_ID[mainEntries[0].typeId];
+  const listed = mainEntries.length <= TIE_LIST_LIMIT;
   const names = [];
-  mainEntries.forEach((entry, i) => {
-    if (i) names.push(h('span', { class: 'verdict__and' }, COPY.result.verdictTied));
-    names.push(h('strong', {}, TYPE_BY_ID[entry.typeId].nameJa));
-  });
+  if (listed) {
+    mainEntries.forEach((entry, i) => {
+      if (i) names.push(h('span', { class: 'verdict__and' }, COPY.result.verdictTied));
+      names.push(h('strong', {}, TYPE_BY_ID[entry.typeId].nameJa));
+    });
+  } else {
+    names.push(h('strong', {}, COPY.result.verdictMany(mainEntries.length)));
+  }
 
   return h('div', {
     class: 'verdict',
@@ -42,6 +47,7 @@ function verdict(mainEntries) {
     ]),
     // With co-ranked mains, one type's catchphrase would misrepresent the other.
     mainEntries.length === 1 ? h('p', { class: 'verdict__tagline' }, primary.tagline) : null,
+    listed ? null : h('p', { class: 'verdict__names' }, mainEntries.map((e) => TYPE_BY_ID[e.typeId].nameJa).join('・')),
   ]);
 }
 
@@ -81,7 +87,7 @@ function combinedCard(group) {
 }
 
 function resultCard(group) {
-  if (group.members.length > 4) return h('div', { class: 'cards-row' }, [combinedCard(group)]);
+  if (group.members.length > TIE_LIST_LIMIT) return h('div', { class: 'cards-row' }, [combinedCard(group)]);
   return h('div', { class: 'cards-row' }, group.members.map((entry) => {
     const type = TYPE_BY_ID[entry.typeId];
     return h('article', {

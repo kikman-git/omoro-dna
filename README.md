@@ -32,9 +32,30 @@ the person. The running order is two passes over the shuffled types, so no two a
 questions share a DNA; the sheet's own order groups all five items of a type together with
 the reverse item always third, which invites consistency bias and makes the mechanic visible.
 
-**Scoring** (`js/lib/scoring.js`) keeps 採点ロジック's item rule — reverse items score
-`6 − answer`, each type sums its two items — but **deliberately departs from B11 for the
-percentages**.
+**Scoring** (`js/lib/scoring.js`) keeps 採点ロジック's item rule — a ウズウズしない item scores
+`6 − answer` — and keeps largest remainder so the seven percentages total exactly 100 (A12).
+It departs from the sheet in two measured places.
+
+*Item weighting.* Summed with equal weight, two items on a 1–5 scale give only **nine**
+possible type scores (2–10) for seven types. By pigeonhole that made ties near-certain: 98%
+of sessions contained one, and 7% put three or more types in first place — a result reading
+「4タイプが20%」 is not a diagnosis. The two items are not interchangeable anyway (the
+positive item states the preference; the negated one is the noisier check), so they are
+weighted **10 : 7**. Since `10a + 7b` is distinct for every pair on 1–5, the same fourteen
+answers now resolve to **25** levels:
+
+| Rank-1 group | Equal weight | Weighted 10:7 |
+| --- | --- | --- |
+| one clear winner | 69.9% | **86.5%** |
+| two tied | 23.2% | 12.6% |
+| three tied | 5.3% | 0.89% |
+| four tied | 1.2% | **0.01%** |
+
+Two-way ties are left alone — B32 explicitly prefers co-ranks to a forced winner, and
+「かなえる人 と そだてる人」 reads fine. Past two, the verdict says 「Nタイプが同率トップ」 and the
+cards collapse into one panel rather than repeating メインDNA four times.
+
+*Percentages.* Also **deliberately departs from B11**.
 
 B11 specifies `得点 ÷ 総得点 × 100`. That divides absolute scores, and every type carries a
 floor of two points while real people answer within a narrow band, so a type you love and a

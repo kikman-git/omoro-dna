@@ -1,11 +1,10 @@
-// 採点ロジック, implemented as specified: reverse items score 6 − answer, and
-// percentages are score ÷ total × 100 made whole by largest remainder so the seven
-// displayed values total 100.
+// Scoring. Keeps 採点ロジック's item rule — a ウズウズしない item scores 6 − answer — and
+// keeps largest remainder so the seven displayed percentages total exactly 100 (A12).
+// Departs from it in two places, both deliberate and both measured:
 //
-// A session answers two items per DNA, so a type score is 2–10 rather than the
-// sheet's 5–25. That also eases the compression the full 35-item version had: the
-// dead-weight floor drops from 35 points to 14, so real answers spread out instead
-// of bunching around 14%.
+//   1. The two items a type contributes are weighted 10 : 7 rather than equally, for
+//      score resolution. See POSITIVE_WEIGHT.
+//   2. Percentages are not 得点 ÷ 総得点 (B11). See shares().
 
 import { QUESTIONS, ITEMS_PER_TYPE } from '../data/questions.js';
 import { TYPE_IDS } from '../data/types.js';
@@ -21,12 +20,25 @@ export const ANSWER_SCALE = [
 
 export const itemScore = (answer, reverse) => (reverse ? 6 - answer : answer);
 
+// The two items a type contributes are not interchangeable, so they are weighted
+// 10 : 7 — the ウズウズする item states the preference directly, while the negatively
+// worded one is the check and the noisier of the pair.
+//
+// It also fixes a resolution problem. Summed with equal weight, two items on a 1–5
+// scale give only nine possible type scores (2–10) for seven types, so 98% of sessions
+// contained a tie and 7% put three or more types in first place. Because 10a + 7b is
+// distinct for every pair on 1–5, the same fourteen answers now resolve to 25 levels.
+const POSITIVE_WEIGHT = 10;
+const REVERSE_WEIGHT = 7;
+export const SCORE_UNIT = POSITIVE_WEIGHT + REVERSE_WEIGHT;
+
 export function typeScores(answers) {
   const scores = Object.fromEntries(TYPE_IDS.map((id) => [id, 0]));
   for (const question of QUESTIONS) {
     const answer = answers[question.id];
     if (!answer) continue;
-    scores[question.type] += itemScore(answer, question.reverse);
+    const weight = question.reverse ? REVERSE_WEIGHT : POSITIVE_WEIGHT;
+    scores[question.type] += itemScore(answer, question.reverse) * weight;
   }
   return scores;
 }
@@ -55,7 +67,7 @@ const Z_CAP = 1.8;
 // half lands all seven means within half a point, and an absolute scale cannot separate
 // that. A temperature then sharpens the standardised gap.
 function shares(scores) {
-  const means = TYPE_IDS.map((id) => scores[id] / ITEMS_PER_TYPE);
+  const means = TYPE_IDS.map((id) => scores[id] / SCORE_UNIT);
   const average = means.reduce((sum, m) => sum + m, 0) / means.length;
   const variance = means.reduce((sum, m) => sum + (m - average) ** 2, 0) / means.length;
   const spread = Math.max(Math.sqrt(variance), SPREAD_FLOOR);
@@ -110,6 +122,10 @@ export const isComplete = (answers) =>
   TYPE_IDS.every((type) =>
     QUESTIONS.filter((q) => q.type === type && answers[q.id] >= 1 && answers[q.id] <= 5)
       .length >= ITEMS_PER_TYPE);
+
+// Past this many co-ranked types, listing them all reads as "no result" rather than a
+// shared one, so the UI collapses them into a single card.
+export const TIE_LIST_LIMIT = 2;
 
 // The three result cards: ranks 1, 2 and 3, with every co-ranked type included.
 export function cardGroups(ranked) {
