@@ -463,6 +463,8 @@
   border-radius: var(--radius-md);
   padding: var(--space-3);
 }
+.card__note p { margin: 0; }
+.card__note-title { margin: 0 0 4px; font-size: 13px; font-weight: 800; color: var(--tone-ink); }
 
 .card--combined { text-align: left; background: var(--paper-raised); border-color: var(--hairline); }
 .card--combined .card__head { justify-content: flex-start; }

@@ -30,10 +30,11 @@ before implementing it.
 
 ## Things that break quietly
 
-**Re-run `./tools/subset-fonts.sh` after any copy change.** The fonts are subset to exactly
-the glyphs the app can render, scanned from string literals in `js/**/*.js` and the HTML. A
-glyph you added but didn't subset falls back to a system font — one character in the middle
-of a sentence in the wrong typeface. Nothing errors.
+**Re-run `./tools/subset-fonts.sh` after any copy change.** The fonts are subset to the
+glyphs the app can render — every non-ASCII character in `js/**/*.js` and the HTML. A glyph
+you added but didn't subset falls back to a system font — one character in the middle of a
+sentence in the wrong typeface. Nothing errors. Don't narrow the scan back to string
+literals: regex quote-pairing breaks on an apostrophe in a comment, and it did (README §Type).
 
 **Changing the session shape changes the URL token, which invalidates every shared link.**
 `js/lib/encode.js` derives the token length from the state space — how many items are drawn

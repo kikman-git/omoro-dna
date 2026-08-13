@@ -1,4 +1,4 @@
-import { h } from '../lib/dom.js';
+import { h, lines } from '../lib/dom.js';
 import { COPY } from '../copy.js';
 import { brainHero, waveDivider } from '../illo/scenes.js';
 import { TYPE_IDS } from '../data/types.js';
@@ -19,7 +19,7 @@ export function renderLanding({ hasProgress, onStart, onResume }) {
       hero,
     ]),
     h('div', { class: 'landing-actions' }, [
-      h('p', { class: 'landing-lede' }, COPY.landing.lede),
+      h('p', { class: 'landing-lede' }, lines(COPY.landing.lede)),
       h('p', { class: 'landing-meta' }, COPY.landing.meta),
       h('p', { class: 'landing-fresh' }, COPY.landing.freshDraw),
       hasProgress
@@ -32,7 +32,7 @@ export function renderLanding({ hasProgress, onStart, onResume }) {
     waveDivider(720),
     h('div', { class: 'landing-about' }, [
       h('h2', {}, COPY.landing.aboutTitle),
-      ...COPY.landing.aboutBody.split('\n\n').map((para) => h('p', {}, para)),
+      ...COPY.landing.aboutBody.split('\n\n').map((para) => h('p', {}, lines(para))),
       h('p', { class: 'landing-disclaimer' }, COPY.landing.disclaimer),
     ]),
   ]);

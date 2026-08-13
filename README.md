@@ -211,8 +211,8 @@ Light theme only — a dark inversion would break the contrast tuning A40 depend
 
 ## Type
 
-Zen Maru Gothic (SIL OFL), self-hosted and subset to the ~750 glyphs the app can render.
-Everything it displays is known ahead of time, so three weights fit in ~360KB total.
+Zen Maru Gothic (SIL OFL), self-hosted and subset to the ~790 glyphs the app can render.
+Everything it displays is known ahead of time, so three weights fit in ~380KB total.
 
 ```sh
 ./tools/subset-fonts.sh    # re-run after changing any copy
@@ -220,8 +220,14 @@ Everything it displays is known ahead of time, so three weights fit in ~360KB to
 
 That comment is load-bearing, and the failure is quiet: a glyph missing from the subset
 falls back to a system font, so one character in a sentence renders in the wrong typeface.
-The script scans string literals in `js/**/*.js` and the HTML for its charset, so new copy
+The script takes every non-ASCII character in `js/**/*.js` and the HTML, so new copy
 anywhere in `js/` counts — including question text and canvas-only strings.
+
+It used to pull only from string literals, which was more precise but silently wrong: the
+quote-pairing regex mis-paired after any apostrophe in a comment, and a single `sheet's` at
+the top of `copy.js` dropped that whole file from the charset. Reading every non-ASCII
+character over-collects the Japanese sitting in comments — about 9% more glyphs — and has
+no such failure mode.
 
 ## Link previews
 
