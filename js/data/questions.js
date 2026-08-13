@@ -1,7 +1,7 @@
 // The 35 questions, verbatim from the 質問一覧 sheet. `id` is that sheet's 質問No.
 // and stays the stable identity everywhere — scoring, URL encoding, QA.
 //
-// A session asks fourteen of them: two per DNA, drawn at random. See drawSession.
+// A session asks twenty-one of them: three per DNA, drawn at random. See drawSession.
 
 import { TYPE_IDS } from './types.js';
 
@@ -54,7 +54,15 @@ const BY_TYPE = Object.fromEntries(TYPE_IDS.map((id) => [id, QUESTIONS.filter((q
 
 export const questionById = (id) => BY_ID[id];
 export const questionsByIds = (ids) => ids.map((id) => BY_ID[id]);
-export const ITEMS_PER_TYPE = 2;
+
+// Two ウズウズする items per DNA rather than one. With a single item, a type's score has
+// only 25 possible values, so anyone who rates several types alike lands them on an
+// identical score and the result splits evenly between them — 19% each across five tied
+// types is the flat reading. Averaging two items gives 45 values and cuts three-way-plus
+// ties from 33% of sessions to 19%. Four is the whole positive pool, which would leave
+// nothing to draw; two keeps six distinct draws per type.
+export const POSITIVES_PER_TYPE = 2;
+export const ITEMS_PER_TYPE = POSITIVES_PER_TYPE + 1;
 export const TOTAL_QUESTIONS = TYPE_IDS.length * ITEMS_PER_TYPE;
 
 // Position of a question inside its own type block, 0–4. The sheet numbers items
@@ -66,9 +74,9 @@ export const itemIndex = (id) => (id - 1) % 5;
 export const typeIndex = (id) => Math.floor((id - 1) / 5);
 export const questionFor = (type, item) => BY_ID[TYPE_IDS.indexOf(type) * 5 + item + 1];
 
-// A session asks two items per DNA: one ウズウズする item drawn from that type's four,
-// plus that type's single ウズウズしない item. Drawing two at random instead would give
-// ~40% of types a reverse item and ~60% none, so a type's score would swing on the
+// A session asks three items per DNA: two ウズウズする items drawn from that type's four,
+// plus that type's single ウズウズしない item. Drawing three at random instead would give
+// some types a reverse item and others none, so a type's score would swing on the
 // shuffle rather than on the person. Pairing them also makes the reverse item earn its
 // keep: agreeing with both halves cancels out, which is what acquiescence looks like.
 export function drawSession(random = Math.random) {
@@ -81,27 +89,21 @@ export function drawSession(random = Math.random) {
     return copy;
   };
 
-  const pairs = Object.fromEntries(TYPE_IDS.map((typeId) => {
+  // Each type's three items in random internal order, so its reverse item is equally
+  // likely to land in any pass — all seven arriving together is a rhythm people notice.
+  const items = Object.fromEntries(TYPE_IDS.map((typeId) => {
     const pool = BY_TYPE[typeId];
-    const positives = pool.filter((item) => !item.reverse);
-    return [typeId, {
-      positive: positives[Math.floor(random() * positives.length)].id,
-      reverse: pool.find((item) => item.reverse).id,
-    }];
+    const positives = shuffle(pool.filter((item) => !item.reverse)).slice(0, POSITIVES_PER_TYPE);
+    return [typeId, shuffle([...positives, pool.find((item) => item.reverse)]).map((item) => item.id)];
   }));
 
-  // Two passes over the types, so no two adjacent questions share a DNA. Which half
-  // holds a type's reverse item is itself random — grouping all seven reverse items
-  // into one half would be a rhythm people notice.
-  const firstOrder = shuffle(TYPE_IDS);
-  const secondOrder = shuffle(TYPE_IDS);
-  if (secondOrder[0] === firstOrder[firstOrder.length - 1]) {
-    [secondOrder[0], secondOrder[1]] = [secondOrder[1], secondOrder[0]];
+  // One pass per item slot, each over its own shuffled type order, so no two adjacent
+  // questions share a DNA — including across the seam between passes.
+  const order = [];
+  for (let pass = 0; pass < ITEMS_PER_TYPE; pass++) {
+    const types = shuffle(TYPE_IDS);
+    if (types[0] === order[order.length - 1]) [types[0], types[1]] = [types[1], types[0]];
+    order.push(...types);
   }
-  const reverseFirst = Object.fromEntries(TYPE_IDS.map((t) => [t, random() < 0.5]));
-
-  return [
-    ...firstOrder.map((t) => (reverseFirst[t] ? pairs[t].reverse : pairs[t].positive)),
-    ...secondOrder.map((t) => (reverseFirst[t] ? pairs[t].positive : pairs[t].reverse)),
-  ];
+  return order.map((type, i) => items[type][Math.floor(i / TYPE_IDS.length)]);
 }

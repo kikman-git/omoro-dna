@@ -1,6 +1,6 @@
 # OMORO DNA スキャン
 
-A Japanese personality quiz built from `OMORO_DNA_7タイプ_35問_最終校正版.xlsx`. Fourteen
+A Japanese personality quiz built from `OMORO_DNA_7タイプ_35問_最終校正版.xlsx`. Twenty-one
 questions read which of seven "ウズ" (whorls) are spinning in your head, and the result
 screen draws them inside the original head illustration from the spec's rough.
 
@@ -26,36 +26,59 @@ Then open <http://localhost:8787/>. ES modules need to be served over HTTP; open
 
 ## How it works
 
-**Session.** Each run asks **two items per DNA** — one ウズウズする item drawn from that
-type's four, plus that type's single ウズウズしない item — so 14 questions cover all seven
-types and every type is measured the same way. Drawing two at random instead gave ~40% of
-types a reverse item and ~60% none, so a type's score swung on the shuffle rather than on
-the person. The running order is two passes over the shuffled types, so no two adjacent
-questions share a DNA; the sheet's own order groups all five items of a type together with
-the reverse item always third, which invites consistency bias and makes the mechanic visible.
+**Session.** Each run asks **three items per DNA** — two ウズウズする items drawn from that
+type's four, plus that type's single ウズウズしない item — so 21 questions cover all seven
+types and every type is measured the same way. Drawing three at random instead would give
+some types a reverse item and others none, so a type's score would swing on the shuffle
+rather than on the person. The running order is three passes over the shuffled types, so no
+two adjacent questions share a DNA; the sheet's own order groups all five items of a type
+together with the reverse item always third, which invites consistency bias and makes the
+mechanic visible.
+
+Two positive items rather than one is what keeps the result off a flat ~20%; see *Item
+weighting*. Four would use the entire positive pool and leave nothing to draw, so every
+session would ask the identical 35 questions. Two leaves six distinct draws per type.
 
 **Scoring** (`js/lib/scoring.js`) keeps 採点ロジック's item rule — a ウズウズしない item scores
 `6 − answer` — and keeps largest remainder so the seven percentages total exactly 100 (A12).
 It departs from the sheet in two measured places.
 
-*Item weighting.* Summed with equal weight, two items on a 1–5 scale give only **nine**
-possible type scores (2–10) for seven types. By pigeonhole that made ties near-certain: 98%
-of sessions contained one, and 7% put three or more types in first place — a result reading
-「4タイプが20%」 is not a diagnosis. The two items are not interchangeable anyway (the
-positive item states the preference; the negated one is the noisier check), so they are
-weighted **10 : 7**. Since `10a + 7b` is distinct for every pair on 1–5, the same fourteen
-answers now resolve to **25** levels:
+*Item weighting.* A type's positive side is weighted **10** against its reverse item's **7**
+— the positive items state the preference, the negated one is the check and the noisier of
+the group. The two positive items are averaged, so a type scores `5(p₁ + p₂) + 7r`. That is
+integer arithmetic, and distinct for all **45** answer combinations, because `gcd(5, 7) = 1`
+and neither term can stride far enough to collide with the other.
 
-| Rank-1 group | Equal weight | Weighted 10:7 |
+Resolution is the whole point. Ties are not cosmetic here: co-ranked types split the
+display evenly, so five types on an identical score renders as 「19%」 five times over, which
+is what a flat result actually is. One positive item per type gave only 25 reachable scores,
+and the failure mode is worse than uniform-random testing suggests — every item is
+flattering, so real answering clusters at 4–5 and truncates against the ceiling, landing
+types on identical scores far more often than chance would:
+
+| Rank-1 group | 14 questions | 21 questions |
 | --- | --- | --- |
-| one clear winner | 69.9% | **86.5%** |
-| two tied | 23.2% | 12.6% |
-| three tied | 5.3% | 0.89% |
-| four tied | 1.2% | **0.01%** |
+| *uniform random answers* | | |
+| any tie for first | 13.5% | **7.9%** |
+| three or more tied | 0.9% | **0.6%** |
+| *simulated respondents, typical* | | |
+| any tie for first | 41.0% | **28.6%** |
+| three or more tied | 11.8% | **6.4%** |
+| *simulated respondents, agreeable (uses only 4–5)* | | |
+| any tie for first | 65.4% | **52.6%** |
+| three or more tied | 32.8% | **22.7%** |
 
 Two-way ties are left alone — B32 explicitly prefers co-ranks to a forced winner, and
 「かなえる人 と そだてる人」 reads fine. Past two, the verdict says 「Nタイプが同率トップ」 and the
 cards collapse into one panel rather than repeating メインDNA four times.
+
+Twenty-one is where the marginal return falls off. Going to 28 or 35 keeps trimming ties
+(12.0% then 8.9% three-way for the agreeable group) and lifts retest agreement on the main
+DNA from 53% to 57% and 63%, but costs a third more questions each time and, at 35, the
+randomised draw entirely. The agreeable case is the one still worth watching: roughly a
+quarter of those sessions land the top type at 25% or below. Lowering `SPREAD_FLOOR` and
+`TEMPERATURE` would move that number, but only by restating the same ranking more
+confidently — the ranking itself would be no more reliable.
 
 *Percentages.* Also **deliberately departs from B11**.
 
@@ -78,25 +101,27 @@ lower temperature means a more dominant winner.
 
 | You answered | Result |
 | --- | --- |
-| two loves, fence-sat the reverse items | 32/31/12/12/5/5/3 |
-| the same two loves, answered consistently | 32/32/12/12/5/5/2 |
-| one clear love | 54/15/15/4/4/4/4 |
+| two loves, fence-sat the reverse items | 38/38/5/5/5/5/4 |
+| the same two loves, answered consistently | 39/39/5/5/4/4/4 |
+| one clear love | 62/7/7/6/6/6/6 |
 | one clear dislike, rest even | 17/16/16/16/16/16/3 |
-| three-way top | 28/27/27/6/6/3/3 |
+| three-way top | 28/28/28/4/4/4/4 |
 | the same answer to everything | 15/15/14/14/14/14/14 |
 
 The first two rows matter: standardising makes the result robust to *how* someone treats the
 reverse-worded items, which it was not before. The last row is intentional — identical
 answers carry no signal, so the result stays flat rather than inventing a winner. Across
-3000 random sessions the top type medians 41%.
+30,000 random sessions the top type medians 40%; against simulated respondents it medians
+36%, or 31% for the agreeable group.
 
 Largest remainder still makes the seven displayed values total exactly 100 (A12), and ties
 co-rank (standard competition ranking) per B32 rather than being broken.
 
-**Result URL.** `/result/<type>/#<8-char token>`. The path selects a prerendered page
-carrying that type's `og:image`; the hash packs which ウズウズする item each DNA drew and how
-both items were answered (100 states per type) and never reaches a server. Storing the draw and raw
-answers means a future scoring change re-scores links already shared.
+**Result URL.** `/result/<type>/#<12-char token>`. The path selects a prerendered page
+carrying that type's `og:image`; the hash packs which two ウズウズする items each DNA drew and
+how all three items were answered — `C(4,2) × 5³` = 750 states per type — and never reaches a
+server. Storing the draw and raw answers means a future scoring change re-scores links
+already shared.
 
 **Result screen.** The winning DNA is stated in words in a banner directly under the title,
 above the fold — testers seeing only the illustration did not realise the analysis continued

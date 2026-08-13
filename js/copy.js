@@ -7,8 +7,8 @@ export const COPY = {
 
   landing: {
     lede: 'あなたが「おもろい」と感じる瞬間から、\n頭の中で巻いている7つのウズを読み取ります。',
-    meta: '全14問・約2分',
-    freshDraw: '質問は7つのDNAから2問ずつ、毎回ランダムに選ばれます。',
+    meta: '全21問・約3分',
+    freshDraw: '質問は7つのDNAから3問ずつ、毎回ランダムに選ばれます。',
     start: '診断をはじめる',
     resume: '前回のつづきから',
     restartFresh: 'はじめから',

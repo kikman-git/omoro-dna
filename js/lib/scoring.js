@@ -2,11 +2,11 @@
 // keeps largest remainder so the seven displayed percentages total exactly 100 (A12).
 // Departs from it in two places, both deliberate and both measured:
 //
-//   1. The two items a type contributes are weighted 10 : 7 rather than equally, for
-//      score resolution. See POSITIVE_WEIGHT.
+//   1. A type's positive items are weighted 10 against its reverse item's 7 rather than
+//      equally, for score resolution. See POSITIVE_WEIGHT.
 //   2. Percentages are not 得点 ÷ 総得点 (B11). See shares().
 
-import { QUESTIONS, ITEMS_PER_TYPE } from '../data/questions.js';
+import { QUESTIONS, ITEMS_PER_TYPE, POSITIVES_PER_TYPE } from '../data/questions.js';
 import { TYPE_IDS } from '../data/types.js';
 import { clamp } from './geom.js';
 
@@ -20,16 +20,20 @@ export const ANSWER_SCALE = [
 
 export const itemScore = (answer, reverse) => (reverse ? 6 - answer : answer);
 
-// The two items a type contributes are not interchangeable, so they are weighted
-// 10 : 7 — the ウズウズする item states the preference directly, while the negatively
-// worded one is the check and the noisier of the pair.
+// A type's ウズウズする and ウズウズしない items are not interchangeable, so the positive
+// side as a whole is weighted 10 against the reverse item's 7 — the positive items state
+// the preference directly, while the negatively worded one is the check and the noisier
+// of the group.
 //
-// It also fixes a resolution problem. Summed with equal weight, two items on a 1–5
-// scale give only nine possible type scores (2–10) for seven types, so 98% of sessions
-// contained a tie and 7% put three or more types in first place. Because 10a + 7b is
-// distinct for every pair on 1–5, the same fourteen answers now resolve to 25 levels.
+// The split also buys resolution, which is what keeps results off a flat ~20%. The two
+// positive items are averaged, so a type scores 5(p₁ + p₂) + 7r: integer arithmetic, and
+// distinct for all 45 answer combinations because gcd(5, 7) = 1 and neither term can
+// stride far enough to collide with the other. One positive item gave only 25 levels,
+// and real answering clusters at the agreeable end of the scale, so types kept landing
+// on identical scores — a third of sessions put three or more types in first place.
 const POSITIVE_WEIGHT = 10;
 const REVERSE_WEIGHT = 7;
+const POSITIVE_SHARE = POSITIVE_WEIGHT / POSITIVES_PER_TYPE;
 export const SCORE_UNIT = POSITIVE_WEIGHT + REVERSE_WEIGHT;
 
 export function typeScores(answers) {
@@ -37,7 +41,7 @@ export function typeScores(answers) {
   for (const question of QUESTIONS) {
     const answer = answers[question.id];
     if (!answer) continue;
-    const weight = question.reverse ? REVERSE_WEIGHT : POSITIVE_WEIGHT;
+    const weight = question.reverse ? REVERSE_WEIGHT : POSITIVE_SHARE;
     scores[question.type] += itemScore(answer, question.reverse) * weight;
   }
   return scores;

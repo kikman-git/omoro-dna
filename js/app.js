@@ -154,7 +154,7 @@ function showError() {
   ]));
 }
 
-// /result/<type>/#<14-char token> — the path picks the prerendered page carrying
+// /result/<type>/#<12-char token> — the path picks the prerendered page carrying
 // that type's og:image, the hash carries the answers and never reaches a server.
 function route() {
   const path = location.pathname.startsWith(BASE)

@@ -183,7 +183,7 @@ root.appendChild(
 
 /* 6 — hero at several distributions */
 const DISTRIBUTIONS = [
-  { label: '主役がひとり', note: '34/15/15/15/7/7/7 — 5,4,4,4,3,3,3 と答えた人', values: [34, 15, 15, 15, 7, 7, 7],
+  { label: '主役がひとり', note: '53/12/12/12/4/4/3 — 5,4,4,4,3,3,3 と答えた人', values: [53, 12, 12, 12, 4, 4, 3],
     order: ['visionary', 'supporter', 'challenger', 'connector', 'analyzer', 'explorer', 'creator'] },
   { label: '主役がふたり', note: '37/37/7/7/4/4/4 — 5,5,3,3,2,2,2 と答えた人', values: [37, 37, 7, 7, 4, 4, 4],
     order: ['creator', 'explorer', 'analyzer', 'connector', 'challenger', 'supporter', 'visionary'] },
