@@ -1,0 +1,7 @@
+# Source material and local tooling — none of it is fetched by the site.
+# og/ is NOT listed here: those PNGs are what the result pages point og:image at.
+
+OMORO_DNA_7タイプ_35問_最終校正版.xlsx
+tools/
+docs/
+README.md

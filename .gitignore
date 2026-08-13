@@ -1,2 +1,4 @@
 .DS_Store
 assets/fonts/.subset-charset.txt
+.vercel
+*.log
