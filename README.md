@@ -13,8 +13,9 @@ Static site — no build step, no framework, no backend, no analytics.
   scored. Needs a login or a 社員番号 form, somewhere to POST the result, and a privacy
   decision made first. Scope and tradeoffs: [§Handover](#handover). Code hook:
   `showScan()` in `js/app.js`.
-- **TODO (deploy): set the origin.** `result/*/index.html` still carries the placeholder
-  `https://omoro-dna.example` in its `og:image`. See [§Before deploying](#before-deploying).
+- **TODO (deploy): set the origin.** `index.html` and `result/*/index.html` still carry the
+  placeholder `https://omoro-dna.example` in their `og:image`. See
+  [§Before deploying](#before-deploying).
 
 ## Running it
 
@@ -242,9 +243,10 @@ The generator writes straight into `og/`. Re-run only when the copy or palette c
 
 ## Before deploying
 
-1. **Set the origin.** `og:image` must be an absolute URL. `result/*/index.html` currently
-   carries the placeholder `https://omoro-dna.example` — replace it (the generator in
-   `tools/` that produced those files has the constant near the top).
+1. **Set the origin.** `og:image` must be an absolute URL. `index.html` and the seven
+   `result/*/index.html` currently carry the placeholder `https://omoro-dna.example` —
+   replace it in all eight. They are hand-maintained, not generated; nothing in `tools/`
+   writes them, so there is no constant to edit in one place.
 2. Any static host works, and the folder does **not** have to sit at a domain root —
    assets resolve relative to their own location and routes resolve against
    `import.meta.url`, so `example.com/` and `example.com/preview/omoro/` both work.
