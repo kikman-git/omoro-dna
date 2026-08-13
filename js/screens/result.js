@@ -110,7 +110,12 @@ function resultCard(group) {
       ]),
       h('p', { class: 'card__tagline' }, type.tagline),
       h('p', { class: 'card__body' }, lines(type.description)),
-      group.key === 'hidden' ? h('p', { class: 'card__note' }, COPY.result.hiddenNote) : null,
+      group.key === 'hidden'
+        ? h('div', { class: 'card__note' }, [
+            h('h4', { class: 'card__note-title' }, COPY.result.hiddenNoteTitle),
+            h('p', {}, COPY.result.hiddenNote),
+          ])
+        : null,
     ]);
   }));
 }

@@ -12,9 +12,9 @@ export const COPY = {
     start: '診断をはじめる',
     resume: '前回のつづきから',
     restartFresh: 'はじめから',
-    aboutTitle: 'OMORO DNAとは？',
+    aboutTitle: 'OMORO DNA 7とは？',
     aboutBody:
-      '仕事や暮らしのなかで、つい前のめりになる瞬間は人それぞれ。未来の話に熱くなる人、誰かの成長がうれしい人、とにかく手が先に動く人。\n\nこの診断でいう「ウズウズする」は、じっとしていられなくなる感じのこと。やってみたくて手が先に動きそうだったり、つい話が長くなったりする、あの感覚です。\n\nOMORO DNAは、その「ウズウズ」の出どころを7つのタイプに分けて眺めてみる診断です。当てにいくのではなく、自分が何に反応して、何には心が動かないのかに気づくためのもの。',
+      '49の質問を通して、仕事の中で、今のあなたがどんなことに心を動かされ、ウズウズするのかを勝手にスキャン。\nあなたの中にある傾向を、7つのOMORO DNAから楽しくひもときます。\n\nここでいう「ウズウズ」とは、仕事の中で心が動き、「やってみたい」「もっと関わりたい」と、内側からエネルギーが湧いてくる感覚のことです。',
     disclaimer:
       '本診断は人物を正しく分類するものではありません。自分が何に『おもろい』と感じるかを知り、まわりとの対話につなげるためのものです。',
   },
@@ -59,12 +59,14 @@ export const COPY = {
       sub: 'サブDNA',
       hidden: 'かくれDNA',
     },
+    hiddenNoteTitle: 'かくれDNAとは',
     hiddenNote:
       'いつも前面に出るわけではないけれど、ふとした瞬間にひょっこり顔を出す、あなたらしいウズ。',
     verdictLead: 'あなたのメインDNAは',
     verdictTied: 'と',
     verdictMany: (count) => `${count}タイプが同率トップ`,
-    scrollCue: '3つのDNAをくわしく見る',
+    // Not "3つの" — co-ranked ties mean the cards below are not always three.
+    scrollCue: 'あなたのDNAをくわしく見る',
     tiedBadge: '同率',
     tiedMany: (count, rank) => `${count}タイプが同率${rank}位でした。無理にひとつへ決めず、そのまま並べています。`,
     scanTitle: '勝手にOMORO DNAスキャン！',

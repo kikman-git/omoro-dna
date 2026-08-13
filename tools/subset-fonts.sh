@@ -5,16 +5,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 python3 - <<'PY'
-import io, re, glob
+# Every non-ASCII character in the sources, not just the ones inside string literals.
+# Pairing quotes with a regex silently mis-pairs after any apostrophe in a comment, and
+# one "sheet's" dropped all of copy.js from the charset without erroring. Over-collecting
+# a few glyphs from comments costs ~9% and cannot fail that way.
+import io, glob
 chars = set()
 for path in glob.glob('js/**/*.js', recursive=True) + glob.glob('*.html') + glob.glob('result/*/index.html'):
-    text = io.open(path, encoding='utf-8').read()
-    for group in re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"|`((?:[^`\\]|\\.)*)`", text):
-        for piece in group:
-            chars.update(piece)
+    chars.update(c for c in io.open(path, encoding='utf-8').read() if ord(c) > 127)
 chars.update("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
-chars.update("・、。「」『』（）％！？…〜ー　:/.,%-—’‘“”＋")
-chars.discard('\\'); chars.discard('\n')
+chars.update(" ・、。「」『』（）％！？…〜ー　:/.,%-—’‘“”＋")
 io.open('assets/fonts/.subset-charset.txt', 'w', encoding='utf-8').write(''.join(sorted(chars)))
 print(f'{len(chars)} glyphs')
 PY

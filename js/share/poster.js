@@ -76,7 +76,12 @@ function dnaCard(ctx, group, entry, y) {
 
   ctx.font = `500 22px ${DISPLAY}`;
   const bodyRows = wrapLines(ctx, type.description, bodyWidth).length;
-  const height = 244 + bodyRows * 22 * 1.95 + (group.key === 'hidden' ? 84 : 0) + pad;
+  let noteHeight = 0;
+  if (group.key === 'hidden') {
+    ctx.font = `500 20px ${DISPLAY}`;
+    noteHeight = 50 + wrapLines(ctx, COPY.result.hiddenNote, bodyWidth).length * 20 * 1.9;
+  }
+  const height = 244 + bodyRows * 22 * 1.95 + noteHeight + pad;
 
   roundRect(ctx, MARGIN, y, CONTENT, height, 30, {
     fill: theme.paperRaised, stroke: type.edge || type.color, strokeWidth: 2.5, strokeAlpha: 0.5,
@@ -98,7 +103,8 @@ function dnaCard(ctx, group, entry, y) {
     size: 22, weight: 500, color: theme.inkSoft, width: bodyWidth, lineHeight: 1.95,
   });
   if (group.key === 'hidden') {
-    cursor = paragraph(ctx, COPY.result.hiddenNote, MARGIN + pad, cursor + 18, {
+    text(ctx, COPY.result.hiddenNoteTitle, MARGIN + pad, cursor + 38, { size: 20, weight: 800, color: type.ink });
+    cursor = paragraph(ctx, COPY.result.hiddenNote, MARGIN + pad, cursor + 50, {
       size: 20, weight: 500, color: theme.inkFaint, width: bodyWidth, lineHeight: 1.9,
     });
   }
