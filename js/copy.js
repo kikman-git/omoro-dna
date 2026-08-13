@@ -63,8 +63,9 @@ export const COPY = {
     hiddenNote:
       'いつも前面に出るわけではないけれど、ふとした瞬間にひょっこり顔を出す、あなたらしいウズ。',
     verdictLead: 'あなたのメインDNAは',
-    verdictTied: 'と',
-    verdictMany: (count) => `${count}タイプが同率トップ`,
+    // Stated because the per-type figures are shares of all seven, so two 29%s next to
+    // each other invite the reader to wonder what the pair adds up to.
+    verdictCombined: (count, percent) => `${count}つ合わせて${percent}%`,
     // Not "3つの" — co-ranked ties mean the cards below are not always three.
     scrollCue: 'あなたのDNAをくわしく見る',
     tiedBadge: '同率',

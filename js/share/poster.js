@@ -35,13 +35,11 @@ function sectionTitle(ctx, value, y) {
 }
 
 function verdict(ctx, mainEntries, y) {
-  const primary = TYPE_BY_ID[mainEntries[0].typeId];
-  const listed = mainEntries.length <= TIE_LIST_LIMIT;
-  const name = listed
-    ? mainEntries.map((e) => TYPE_BY_ID[e.typeId].nameJa).join(` ${COPY.result.verdictTied} `)
-    : COPY.result.verdictMany(mainEntries.length);
+  if (mainEntries.length > 1) return tiedVerdict(ctx, mainEntries, y);
 
-  const height = listed && mainEntries.length === 1 ? 300 : 268;
+  const entry = mainEntries[0];
+  const primary = TYPE_BY_ID[entry.typeId];
+  const height = 300;
   roundRect(ctx, MARGIN, y, CONTENT, height, 32, {
     fill: theme.paperRaised, stroke: primary.color, strokeWidth: 3, strokeAlpha: 0.5,
   });
@@ -49,11 +47,42 @@ function verdict(ctx, mainEntries, y) {
   drawEmblem(ctx, RANK_BADGES.main, { x: W / 2 - 74, y: y + 34, size: 24, color: primary.ink, weight: 2 });
   text(ctx, COPY.result.cards.main, W / 2 + 14, y + 54, { size: 22, weight: 800, align: 'center', color: primary.ink });
   text(ctx, COPY.result.verdictLead, W / 2, y + 108, { size: 24, weight: 500, align: 'center', color: theme.inkSoft });
-  text(ctx, name, W / 2, y + 172, { size: 52, weight: 800, align: 'center' });
-  text(ctx, `${mainEntries[0].percent}%`, W / 2, y + 232, { size: 40, weight: 800, align: 'center', color: primary.ink });
-  if (listed && mainEntries.length === 1) {
-    text(ctx, primary.tagline, W / 2, y + 278, { size: 23, weight: 500, align: 'center', color: theme.inkSoft });
-  }
+  text(ctx, primary.nameJa, W / 2, y + 172, { size: 52, weight: 800, align: 'center' });
+  text(ctx, `${entry.percent}%`, W / 2, y + 232, { size: 40, weight: 800, align: 'center', color: primary.ink });
+  text(ctx, primary.tagline, W / 2, y + 278, { size: 23, weight: 500, align: 'center', color: theme.inkSoft });
+  return y + height;
+}
+
+// Mirrors the screen: a row per co-ranked type rather than the names run together under
+// one number, which read as a single type scoring that much.
+function tiedVerdict(ctx, mainEntries, y) {
+  const ROW = 96;
+  const top = y + 150;
+  const height = top - y + ROW * mainEntries.length + 78;
+
+  roundRect(ctx, MARGIN, y, CONTENT, height, 32, {
+    fill: theme.paperRaised, stroke: theme.hairline, strokeWidth: 3,
+  });
+
+  drawEmblem(ctx, RANK_BADGES.main, { x: W / 2 - 88, y: y + 34, size: 24, color: theme.ink, weight: 2 });
+  text(ctx, COPY.result.cards.main, W / 2, y + 54, { size: 22, weight: 800, align: 'center' });
+  text(ctx, COPY.result.tiedBadge, W / 2 + 96, y + 54, { size: 20, weight: 800, align: 'center', color: theme.inkSoft });
+  text(ctx, COPY.result.verdictLead, W / 2, y + 112, { size: 24, weight: 500, align: 'center', color: theme.inkSoft });
+
+  mainEntries.forEach((entry, i) => {
+    const type = TYPE_BY_ID[entry.typeId];
+    const rowY = top + ROW * i;
+    roundRect(ctx, MARGIN + 28, rowY, CONTENT - 56, ROW - 14, 20, {
+      fill: theme.paperRaised, stroke: type.edge || type.color, strokeWidth: 2, strokeAlpha: 0.5,
+    });
+    drawMark(ctx, entry.typeId, MARGIN + 76, rowY + (ROW - 14) / 2, 26);
+    text(ctx, type.nameJa, MARGIN + 124, rowY + 52, { size: 34, weight: 800 });
+    text(ctx, `${entry.percent}%`, W - MARGIN - 56, rowY + 52, { size: 34, weight: 800, align: 'right', color: type.ink });
+  });
+
+  const combined = mainEntries.reduce((total, entry) => total + entry.percent, 0);
+  text(ctx, COPY.result.verdictCombined(mainEntries.length, combined), W / 2, y + height - 30,
+    { size: 22, weight: 700, align: 'center', color: theme.inkSoft });
   return y + height;
 }
 

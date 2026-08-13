@@ -19,35 +19,57 @@ const chevron = () =>
 // Testers did not realise the analysis continued below the fold, so the answer is
 // stated in words at the very top rather than left implicit in the illustration.
 function verdict(mainEntries) {
-  const primary = TYPE_BY_ID[mainEntries[0].typeId];
-  const listed = mainEntries.length <= TIE_LIST_LIMIT;
-  const names = [];
-  if (listed) {
-    mainEntries.forEach((entry, i) => {
-      if (i) names.push(h('span', { class: 'verdict__and' }, COPY.result.verdictTied));
-      names.push(h('strong', {}, TYPE_BY_ID[entry.typeId].nameJa));
-    });
-  } else {
-    names.push(h('strong', {}, COPY.result.verdictMany(mainEntries.length)));
-  }
+  return mainEntries.length > 1 ? tiedVerdict(mainEntries) : soloVerdict(mainEntries[0]);
+}
 
+function soloVerdict(entry) {
+  const type = TYPE_BY_ID[entry.typeId];
   return h('div', {
     class: 'verdict',
-    style: `--tone:${primary.color};--tone-ink:${primary.ink}`,
+    style: `--tone:${type.color};--tone-ink:${type.ink}`,
   }, [
     h('span', { class: 'verdict__kind' }, [
-      emblem(RANK_BADGES.main, { size: 20, color: primary.ink }),
+      emblem(RANK_BADGES.main, { size: 20, color: type.ink }),
       h('span', {}, COPY.result.cards.main),
     ]),
     h('p', { class: 'verdict__lead' }, COPY.result.verdictLead),
-    h('p', { class: 'verdict__name' }, names),
+    h('p', { class: 'verdict__name' }, h('strong', {}, type.nameJa)),
     h('p', { class: 'verdict__pct' }, [
-      h('strong', {}, String(mainEntries[0].percent)),
+      h('strong', {}, String(entry.percent)),
       h('span', {}, '%'),
     ]),
-    // With co-ranked mains, one type's catchphrase would misrepresent the other.
-    mainEntries.length === 1 ? h('p', { class: 'verdict__tagline' }, primary.tagline) : null,
-    listed ? null : h('p', { class: 'verdict__names' }, mainEntries.map((e) => TYPE_BY_ID[e.typeId].nameJa).join('・')),
+    h('p', { class: 'verdict__tagline' }, type.tagline),
+  ]);
+}
+
+// Co-ranked mains used to run together as one phrase under a single percentage, which
+// read as one compound type scoring that much. Each gets its own row — own ウズ, own
+// number — and the pair's total is stated rather than left to be guessed at. The block
+// itself stays neutral: tinting it with the first type's colour would rank the tie.
+function tiedVerdict(mainEntries) {
+  const combined = mainEntries.reduce((total, entry) => total + entry.percent, 0);
+  return h('div', { class: 'verdict verdict--tied' }, [
+    h('span', { class: 'verdict__kind' }, [
+      emblem(RANK_BADGES.main, { size: 20 }),
+      h('span', {}, COPY.result.cards.main),
+      h('span', { class: 'verdict__badge' }, COPY.result.tiedBadge),
+    ]),
+    h('p', { class: 'verdict__lead' }, COPY.result.verdictLead),
+    h('ul', { class: 'verdict__list' }, mainEntries.map((entry) => {
+      const type = TYPE_BY_ID[entry.typeId];
+      return h('li', {
+        class: 'verdict__row',
+        style: `--tone:${type.color};--tone-ink:${type.ink}`,
+      }, [
+        h('span', { class: 'verdict__row-mark' }, spiralMark(type.id, { size: 44, title: `${type.nameJa}のウズ` })),
+        h('span', { class: 'verdict__row-name' }, type.nameJa),
+        h('span', { class: 'verdict__row-pct' }, [
+          h('strong', {}, String(entry.percent)),
+          h('span', {}, '%'),
+        ]),
+      ]);
+    })),
+    h('p', { class: 'verdict__combined' }, COPY.result.verdictCombined(mainEntries.length, combined)),
   ]);
 }
 
