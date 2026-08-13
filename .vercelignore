@@ -2,6 +2,7 @@
 # og/ is NOT listed here: those PNGs are what the result pages point og:image at.
 
 *.xlsx
+*.bundle.html
 tools/
 docs/
 README.md

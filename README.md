@@ -252,8 +252,38 @@ The generator writes straight into `og/`. Re-run only when the copy or palette c
    `import.meta.url`, so `example.com/` and `example.com/preview/omoro/` both work.
 3. Nothing else. There is no build, no environment config and no server.
 
-Opening `index.html` from Finder will **not** work and cannot be made to: browsers block
-`<script type="module">` on the `file://` origin. It needs a host, or `tools/serve.py`.
+Opening `index.html` from Finder will **not** work: the browser refuses to fetch the
+modules it imports over `file://`. It needs a host, or `tools/serve.py` — or the bundle
+below, which sidesteps the problem by having nothing left to fetch.
+
+## The offline bundle
+
+```sh
+python3 tools/bundle.py                       # → omoro-dna.bundle.html, ~0.8 MB
+python3 tools/bundle.py --origin https://omoro.example
+```
+
+One self-contained HTML file that runs the whole quiz by double-click, for handing the
+thing to someone who should not have to deploy it first. Modules go in as an import map
+of `data:` URLs — real module semantics, not a concatenation that would break the first
+time two files pick the same top-level name — and the CSS, the three subset fonts and
+both head PNGs are inlined alongside.
+
+It is a preview artifact, not a deployable: it is ignored by git and by `.vercelignore`,
+and it is stale the moment the sources change. Deploy the real folder.
+
+Two things differ inside it, both forced by `file://` being an opaque origin:
+
+- **The address bar never changes.** `history.pushState` to a path throws there, so the
+  bundle swallows it. Every screen still renders and progress still persists, but a
+  reload returns you to the landing screen and result URLs cannot be opened directly.
+- **Share links point at `--origin`, not at the file.** A `file:///Users/…` path means
+  nothing to a recipient. The default is the same placeholder the `og:image` tags carry,
+  so a copied link only resolves once that origin is serving the real site — the session
+  hash in it is real either way.
+
+Re-run it after any copy, style or scoring change, for the same reason as
+`subset-fonts.sh`: nothing in the app notices that the bundle is out of date.
 
 ## Handover
 
