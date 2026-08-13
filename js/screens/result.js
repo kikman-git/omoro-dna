@@ -185,11 +185,96 @@ function legend(ranked) {
   ]);
 }
 
-export function renderResult({ result, onShare, onCopyLink, onRetake }) {
+// Web Share Level 2 is the only route that hands an actual file to LINE/X/Instagram,
+// and it is effectively mobile-only — so the network buttons below it share the result
+// URL instead, which carries the per-type og:image and works everywhere.
+function canShareFiles() {
+  if (!navigator.canShare || !navigator.share) return false;
+  try {
+    return navigator.canShare({ files: [new File([new Blob()], 'x.png', { type: 'image/png' })] });
+  } catch {
+    return false;
+  }
+}
+
+function sharePanel({ actions, status }) {
+  const networks = [
+    { key: 'x', label: COPY.share.x },
+    { key: 'line', label: COPY.share.line },
+    { key: 'facebook', label: COPY.share.facebook },
+  ];
+  const buttons = [];
+
+  // Rendering the poster takes a couple of seconds, and the only feedback is a line of
+  // status text — without this, an impatient second click starts a second render.
+  let busy = false;
+  const run = (action) => async () => {
+    if (busy) return;
+    busy = true;
+    buttons.forEach((button) => { button.disabled = true; });
+    try {
+      await action(status);
+    } finally {
+      busy = false;
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+  };
+
+  const button = (attrs, label) => {
+    const node = h('button', attrs, label);
+    buttons.push(node);
+    return node;
+  };
+
+  const shareFiles = canShareFiles();
+
+  return h('div', { class: 'share-panel', id: 'share-panel', hidden: true }, [
+    h('div', { class: 'share-panel__group' }, [
+      h('h3', { class: 'share-panel__heading' }, COPY.share.snsHeading),
+      shareFiles
+        ? button({ class: 'btn btn--primary', type: 'button', onclick: run(actions.shareImage) }, COPY.share.shareImage)
+        : null,
+      shareFiles ? h('p', { class: 'share-panel__hint' }, COPY.share.shareImageHint) : null,
+      h('div', { class: 'share-networks' }, networks.map((network) =>
+        button({
+          class: `share-network share-network--${network.key}`,
+          type: 'button',
+          onclick: () => actions.social(network.key),
+        }, network.label)
+      )),
+      button({ class: 'btn btn--ghost', type: 'button', onclick: run(actions.copyLink) }, COPY.result.copyLink),
+    ]),
+    h('div', { class: 'share-panel__group' }, [
+      h('h3', { class: 'share-panel__heading' }, COPY.share.saveHeading),
+      h('p', { class: 'share-panel__hint' }, COPY.share.saveHint),
+      h('div', { class: 'share-saves' }, [
+        button({ class: 'btn btn--ghost', type: 'button', onclick: run(actions.savePng) }, COPY.share.savePng),
+        button({ class: 'btn btn--ghost', type: 'button', onclick: run(actions.savePdf) }, COPY.share.savePdf),
+      ]),
+    ]),
+    status,
+  ]);
+}
+
+export function renderResult({ result, actions, onRetake }) {
   const groups = cardGroups(result.ranked);
   const mainTypes = result.ranked.filter((e) => e.rank === 1);
 
   const status = h('p', { class: 'share-status', role: 'status' });
+  const panel = sharePanel({ actions, status });
+  const shareToggle = h('button', {
+    class: 'btn btn--primary',
+    type: 'button',
+    'aria-expanded': 'false',
+    'aria-controls': 'share-panel',
+    onclick: () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      shareToggle.setAttribute('aria-expanded', String(open));
+      shareToggle.textContent = open ? COPY.share.close : COPY.result.share;
+      if (open) panel.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+    },
+  }, COPY.result.share);
 
   return h('section', { class: 'screen screen--result' }, [
     h('header', { class: 'result-head' }, [
@@ -214,9 +299,8 @@ export function renderResult({ result, onShare, onCopyLink, onRetake }) {
     waveDivider(720),
     legend(result.ranked),
     h('div', { class: 'result-actions' }, [
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => onShare(status) }, COPY.result.share),
-      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => onCopyLink(status) }, COPY.result.copyLink),
-      status,
+      shareToggle,
+      panel,
       h('button', { class: 'btn btn--quiet', type: 'button', onclick: onRetake }, COPY.result.retake),
     ]),
     h('p', { class: 'landing-disclaimer' }, COPY.landing.disclaimer),

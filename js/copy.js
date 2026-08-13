@@ -14,7 +14,7 @@ export const COPY = {
     restartFresh: 'はじめから',
     aboutTitle: 'OMORO DNAとは？',
     aboutBody:
-      '仕事や暮らしのなかで、つい前のめりになる瞬間は人それぞれ。未来の話に熱くなる人、誰かの成長がうれしい人、とにかく手が先に動く人。\n\nOMORO DNAは、その「ウズウズ」の出どころを7つのタイプに分けて眺めてみる診断です。当てにいくのではなく、自分が何に反応して、何には心が動かないのかに気づくためのもの。',
+      '仕事や暮らしのなかで、つい前のめりになる瞬間は人それぞれ。未来の話に熱くなる人、誰かの成長がうれしい人、とにかく手が先に動く人。\n\nこの診断でいう「ウズウズする」は、じっとしていられなくなる感じのこと。やってみたくて手が先に動きそうだったり、つい話が長くなったりする、あの感覚です。\n\nOMORO DNAは、その「ウズウズ」の出どころを7つのタイプに分けて眺めてみる診断です。当てにいくのではなく、自分が何に反応して、何には心が動かないのかに気づくためのもの。',
     disclaimer:
       '本診断は人物を正しく分類するものではありません。自分が何に『おもろい』と感じるかを知り、まわりとの対話につなげるためのものです。',
   },
@@ -24,6 +24,21 @@ export const COPY = {
     back: 'もどる',
     backHint: '前の質問へ',
     intro: 'それぞれの場面を読んで、いまの自分にいちばん近いものを選んでください。',
+
+    // Testers did not reliably know what ウズウズする meant, and the whole answer scale
+    // is built on it. The one-liner sits above the buttons on every question; the panel
+    // behind ウズウズって？ carries the fuller version.
+    scaleHint: '「ウズウズする」＝じっとしていられなくて、思わず前のめりになる感じ。',
+    helpLabel: 'ウズウズって？',
+    helpClose: '閉じる',
+    helpTitle: '「ウズウズする」って、どんな感じ？',
+    helpLead: 'その場面を思いうかべたときに、じっとしていられなくなる感じのことです。',
+    helpExamples: [
+      'やってみたくて、手が先に動きそう',
+      'つい前のめりになって、話が長くなる',
+      '時間を忘れて、のめり込んでしまう',
+    ],
+    helpFoot: 'あまり心が動かない、自分にはピンとこないと感じるなら、「ウズウズしない」寄りを選んでください。正解はありません。',
   },
 
   scan: {
@@ -59,13 +74,32 @@ export const COPY = {
     legendTitle: '7タイプの内訳',
     legendHint: 'タップすると、そのDNAの説明がひらきます',
     share: '結果をシェアする',
-    sharePreparing: '画像を作成中…',
-    shareSaved: '画像を保存しました',
     shareText: (name) => `私のメインDNAは「${name}」でした。#OMORODNA`,
     copyLink: 'リンクをコピー',
     copied: 'コピーしました',
     retake: 'もういちど診断する',
     retakeConfirm: '回答をすべて消して、はじめからやり直しますか？',
+  },
+
+  share: {
+    close: '閉じる',
+    snsHeading: 'SNSでシェア',
+    saveHeading: '結果を保存する',
+    // The card is 縦長 because that is what reads in a feed or a story; the poster is
+    // the whole page, which is for keeping rather than posting.
+    shareImage: '画像でシェア',
+    shareImageHint: 'SNS向けの縦長カードを共有します',
+    x: 'X',
+    line: 'LINE',
+    facebook: 'Facebook',
+    savePng: 'フルページ画像（PNG）',
+    savePdf: 'フルページPDF',
+    saveHint: '結果ページ全体を、1枚に書き出します。',
+    preparingImage: '画像を作成中…',
+    preparingPdf: 'PDFを作成中…',
+    savedImage: '画像を保存しました',
+    savedPdf: 'PDFを保存しました',
+    failed: '書き出しに失敗しました。もういちどお試しください。',
   },
 
   errors: {

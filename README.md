@@ -1,10 +1,20 @@
 # OMORO DNA スキャン
 
-A Japanese personality quiz built from `OMORO_DNA_7タイプ_35問_最終校正版.xlsx`. Twenty-one
+A Japanese personality quiz built from `OMORO_DNA_7タイプ_35問_最新版.xlsx`. Twenty-one
 questions read which of seven "ウズ" (whorls) are spinning in your head, and the result
 screen draws them inside the original head illustration from the spec's rough.
 
 Static site — no build step, no framework, no backend, no analytics.
+
+## Open TODOs
+
+- **TODO (infra): per-employee result tracking.** Not possible as built — there is no
+  backend and no identity, so the site cannot tell you who took the quiz or what anyone
+  scored. Needs a login or a 社員番号 form, somewhere to POST the result, and a privacy
+  decision made first. Scope and tradeoffs: [§Handover](#handover). Code hook:
+  `showScan()` in `js/app.js`.
+- **TODO (deploy): set the origin.** `result/*/index.html` still carries the placeholder
+  `https://omoro-dna.example` in its `og:image`. See [§Before deploying](#before-deploying).
 
 ## Running it
 
@@ -26,18 +36,26 @@ Then open <http://localhost:8787/>. ES modules need to be served over HTTP; open
 
 ## How it works
 
-**Session.** Each run asks **three items per DNA** — two ウズウズする items drawn from that
-type's four, plus that type's single ウズウズしない item — so 21 questions cover all seven
-types and every type is measured the same way. Drawing three at random instead would give
-some types a reverse item and others none, so a type's score would swing on the shuffle
-rather than on the person. The running order is three passes over the shuffled types, so no
-two adjacent questions share a DNA; the sheet's own order groups all five items of a type
-together with the reverse item always third, which invites consistency bias and makes the
-mechanic visible.
+**Question bank.** 49 items, seven per DNA: five ウズウズする, one ウズウズしない, and one
+オフの日 item that asks how the DNA shows up away from work. Ids 1–35 are the 質問一覧 sheet's
+own 質問No.; the オフの日 items and the fifth ウズウズする item arrived later in タイプ定義 K/L,
+which 質問一覧 does not number, so they take ids 36–49 rather than renumbering the sheet's 35.
+
+**Session.** Each run asks **three items per DNA** — one ウズウズする item drawn from that
+type's five, plus that type's オフの日 and ウズウズしない items, both fixed — so 21 questions
+cover all seven types and every type is measured the same way. Drawing three at random
+instead would give some types a reverse item and others none, so a type's score would swing
+on the shuffle rather than on the person. The running order is three passes over the
+shuffled types, so no two adjacent questions share a DNA; the sheet's own order groups all
+of a type's items together with the reverse item always third, which invites consistency
+bias and makes the mechanic visible.
 
 Two positive items rather than one is what keeps the result off a flat ~20%; see *Item
-weighting*. Four would use the entire positive pool and leave nothing to draw, so every
-session would ask the identical 35 questions. Two leaves six distinct draws per type.
+weighting*. Making the second one the オフの日 item rather than a second drawn ウズウズする
+item costs nothing in resolution — the scoring is unchanged — and means all seven オフの日
+questions are asked every session instead of a type's surfacing in one run out of three. It
+also measures each DNA both on and off duty, which is what the pair is for. Five distinct
+draws remain per type.
 
 **Scoring** (`js/lib/scoring.js`) keeps 採点ロジック's item rule — a ウズウズしない item scores
 `6 − answer` — and keeps largest remainder so the seven percentages total exactly 100 (A12).
@@ -45,9 +63,10 @@ It departs from the sheet in two measured places.
 
 *Item weighting.* A type's positive side is weighted **10** against its reverse item's **7**
 — the positive items state the preference, the negated one is the check and the noisier of
-the group. The two positive items are averaged, so a type scores `5(p₁ + p₂) + 7r`. That is
-integer arithmetic, and distinct for all **45** answer combinations, because `gcd(5, 7) = 1`
-and neither term can stride far enough to collide with the other.
+the group. The two positive items — the drawn ウズウズする one and the オフの日 one — are
+averaged, so a type scores `5(p₁ + p₂) + 7r`. That is integer arithmetic, and distinct for
+all **45** answer combinations, because `gcd(5, 7) = 1` and neither term can stride far
+enough to collide with the other.
 
 Resolution is the whole point. Ties are not cosmetic here: co-ranked types split the
 display evenly, so five types on an identical score renders as 「19%」 five times over, which
@@ -72,10 +91,13 @@ Two-way ties are left alone — B32 explicitly prefers co-ranks to a forced winn
 「かなえる人 と そだてる人」 reads fine. Past two, the verdict says 「Nタイプが同率トップ」 and the
 cards collapse into one panel rather than repeating メインDNA four times.
 
-Twenty-one is where the marginal return falls off. Going to 28 or 35 keeps trimming ties
-(12.0% then 8.9% three-way for the agreeable group) and lifts retest agreement on the main
-DNA from 53% to 57% and 63%, but costs a third more questions each time and, at 35, the
-randomised draw entirely. The agreeable case is the one still worth watching: roughly a
+Twenty-one is where the marginal return falls off. Measured on the 35-item bank, going to
+28 or 35 questions kept trimming ties (12.0% then 8.9% three-way for the agreeable group)
+and lifted retest agreement on the main DNA from 53% to 57% and 63%, but cost a third more
+questions each time and, at 35, the randomised draw entirely. The 49-item bank removes that
+last objection — 35 questions would now be five of a DNA's seven, so a draw survives — but
+not the first: the length is the price, and the numbers above have not been re-measured
+against the current composition. The agreeable case is the one still worth watching: roughly a
 quarter of those sessions land the top type at 25% or below. Lowering `SPREAD_FLOOR` and
 `TEMPERATURE` would move that number, but only by restating the same ranking more
 confidently — the ranking itself would be no more reliable.
@@ -117,20 +139,40 @@ answers carry no signal, so the result stays flat rather than inventing a winner
 Largest remainder still makes the seven displayed values total exactly 100 (A12), and ties
 co-rank (standard competition ranking) per B32 rather than being broken.
 
-**Result URL.** `/result/<type>/#<12-char token>`. The path selects a prerendered page
-carrying that type's `og:image`; the hash packs which two ウズウズする items each DNA drew and
-how all three items were answered — `C(4,2) × 5³` = 750 states per type — and never reaches a
-server. Storing the draw and raw answers means a future scoring change re-scores links
-already shared.
+**Result URL.** `/result/<type>/#<11-char token>`. The path selects a prerendered page
+carrying that type's `og:image`; the hash packs which ウズウズする item each DNA drew and how
+all three of its items were answered — `C(5,1) × 5³` = 625 states per type — and never
+reaches a server. Storing the draw and raw answers means a future scoring change re-scores
+links already shared.
 
 **Result screen.** The winning DNA is stated in words in a banner directly under the title,
 above the fold — testers seeing only the illustration did not realise the analysis continued
 below — followed by the brain, the seven-way summary, and a 「くわしく見る」 button that scrolls
 to the three cards.
 
-**Share image.** `js/share/canvas.js` renders 1080×1920 containing the title, the brain, the
-top three DNA and all seven percentages (A39). Web Share API Level 2 hands the PNG to
-LINE/X on mobile; desktop downloads it.
+**Sharing and saving.** 「結果をシェアする」 opens a panel with two halves, because one image
+cannot serve both jobs.
+
+*Posting.* `js/share/canvas.js` renders the 1080×1920 card — title, brain, top three DNA,
+all seven percentages (A39). Web Share API Level 2 hands that PNG straight to LINE/X/
+Instagram, which is effectively mobile-only, so the button only appears where
+`navigator.canShare({files})` says yes. Everywhere else the X / LINE / Facebook buttons
+share the *result URL* instead, which already carries the per-type `og:image`.
+
+*Keeping.* `js/share/poster.js` renders the whole result page as one tall image — verdict,
+brain, seven-way summary, the three DNA cards with their 説明, 勝手にOMORO DNAスキャン！ and
+the 内訳 — downloadable as PNG or as a one-page PDF. A feed-shaped card and a full-page
+poster are different artefacts: 1080×5738 posted to X renders as an unreadable sliver, and
+the card leaves out every word of the 説明.
+
+The two renderers share `js/share/draw.js`, so a shape or a colour is defined once. Text
+wrapping there is Japanese-aware — breaks fall between characters, with 禁則処理 so a line
+never opens with 、。」 or a small kana.
+
+`js/share/pdf.js` writes the PDF by hand rather than pulling in a library: the page is a
+single `DCTDecode` image, so there is no text to lay out and no font to embed — which is
+the part that would otherwise need a real toolchain, the copy being Japanese. Roughly 3s to
+encode a 6MP canvas, so the panel disables itself while it works.
 
 ## Illustration
 
@@ -169,12 +211,17 @@ Light theme only — a dark inversion would break the contrast tuning A40 depend
 
 ## Type
 
-Zen Maru Gothic (SIL OFL), self-hosted and subset to the ~650 glyphs the app can render.
-Everything it displays is known ahead of time, so three weights fit in ~300KB total.
+Zen Maru Gothic (SIL OFL), self-hosted and subset to the ~750 glyphs the app can render.
+Everything it displays is known ahead of time, so three weights fit in ~360KB total.
 
 ```sh
 ./tools/subset-fonts.sh    # re-run after changing any copy
 ```
+
+That comment is load-bearing, and the failure is quiet: a glyph missing from the subset
+falls back to a system font, so one character in a sentence renders in the wrong typeface.
+The script scans string literals in `js/**/*.js` and the HTML for its charset, so new copy
+anywhere in `js/` counts — including question text and canvas-only strings.
 
 ## Link previews
 
@@ -200,6 +247,32 @@ The generator writes straight into `og/`. Re-run only when the copy or palette c
 Opening `index.html` from Finder will **not** work and cannot be made to: browsers block
 `<script type="module">` on the `file://` origin. It needs a host, or `tools/serve.py`.
 
+## Handover
+
+**TODO (infra): per-employee results are not possible as built.** Nothing about a session
+reaches a server. Answers live in the URL hash, progress lives in `localStorage`, and there
+is no backend, no analytics and no identity — so today the site cannot tell you who took
+the quiz, how many did, or what any individual scored.
+
+If per-employee tracking is wanted, someone needs to add:
+
+1. **Identity.** Either SSO/login, or a 社員番号 field before the quiz starts. A plain
+   number field is far cheaper and needs no auth infrastructure, but it is self-asserted —
+   anyone can type anyone's number, and nothing stops one person submitting twice. Which of
+   those matters depends on whether the results are for the individual or for HR reporting.
+2. **Somewhere to send it.** A POST on completion carrying the employee identifier and the
+   result. Send the raw answers rather than the finished scores, for the same reason the URL
+   token does: a future scoring change can then re-score history instead of invalidating it.
+   `encodeSession(state.answers)` in `js/app.js` already produces that as 11 characters.
+3. **A privacy decision, first.** This is personality data about named employees. Whether
+   individuals see their own results only, whether HR sees them attributed or aggregated,
+   how long rows are kept, and what the consent screen says are decisions to settle before
+   any of the above is built — B34 is explicit that the diagnostic does not classify people,
+   and storing it against a 社員番号 makes it much easier to use as though it does.
+
+The hook is `showScan()` → `showResult()` in `js/app.js`, which is where a completed
+session first exists in full.
+
 ## Layout
 
 ```
@@ -211,7 +284,7 @@ assets/head*.png        line art extracted from the spec roughs
 assets/fonts/           subset Zen Maru Gothic
 css/tokens.css          palette, type, spacing, font-face
 css/app.css             app styles
-js/data/                the 7 types and 35 questions, verbatim from the sheet
+js/data/                the 7 types and 49 questions, verbatim from the sheet
 js/lib/                 scoring, URL encoding, path geometry, DOM/SVG helpers
 js/illo/                spirals, head geometry, marks, composed scenes
 js/screens/             landing, quiz, scan, result

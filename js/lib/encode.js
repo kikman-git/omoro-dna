@@ -1,24 +1,24 @@
-// A whole session in twelve URL-safe characters. Each DNA contributes which two of its
-// four ウズウズする items were drawn and how those two and its ウズウズしない counterpart
-// were answered — C(4,2) × 5³ = 750 states per type, seven types. Storing the draw plus
-// the raw answers rather than the finished scores means a future change to the scoring
-// re-scores links that have already been shared.
+// A whole session in eleven URL-safe characters. Each DNA contributes which of its five
+// ウズウズする items was drawn and how that one, its オフの日 item and its ウズウズしない
+// item were answered — C(5,1) × 5³ = 625 states per type, seven types. Storing the draw
+// plus the raw answers rather than the finished scores means a future change to the
+// scoring re-scores links that have already been shared.
 
 import { TYPE_IDS } from '../data/types.js';
 import {
   itemIndex,
-  typeIndex,
   questionFor,
   questionById,
-  POSITIVE_ITEMS,
-  POSITIVES_PER_TYPE,
+  WORK_ITEMS,
+  WORK_PER_TYPE,
+  OFFDAY_ITEM,
   REVERSE_ITEM,
   ITEMS_PER_TYPE,
 } from '../data/questions.js';
 
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 
-// Which positive items were drawn, as an index into the sorted combinations. Order of
+// Which ウズウズする items were drawn, as an index into the sorted combinations. Order of
 // presentation is not stored: the result page re-scores rather than replays.
 function combinations(n, k) {
   const out = [];
@@ -29,7 +29,7 @@ function combinations(n, k) {
   return out;
 }
 
-const DRAWS = combinations(POSITIVE_ITEMS.length, POSITIVES_PER_TYPE);
+const DRAWS = combinations(WORK_ITEMS.length, WORK_PER_TYPE);
 const ANSWER_STATES = 5 ** ITEMS_PER_TYPE;
 const STATES_PER_TYPE = BigInt(DRAWS.length * ANSWER_STATES);
 
@@ -45,16 +45,17 @@ export function encodeSession(answers) {
 
   let packed = 0n;
   for (let t = TYPE_IDS.length - 1; t >= 0; t--) {
-    const drawn = ids.filter((id) => typeIndex(id) === t).map(questionById).filter(Boolean);
-    const positives = drawn.filter((item) => !item.reverse).sort((a, b) => a.id - b.id);
-    const reverse = drawn.find((item) => item.reverse);
-    if (positives.length !== POSITIVES_PER_TYPE || !reverse) {
+    const drawn = ids.map(questionById).filter((item) => item && item.type === TYPE_IDS[t]);
+    const work = drawn.filter((item) => WORK_ITEMS.includes(itemIndex(item.id))).sort((a, b) => a.id - b.id);
+    const offday = drawn.find((item) => itemIndex(item.id) === OFFDAY_ITEM);
+    const reverse = drawn.find((item) => itemIndex(item.id) === REVERSE_ITEM);
+    if (work.length !== WORK_PER_TYPE || !offday || !reverse) {
       throw new Error(`type ${TYPE_IDS[t]} incomplete`);
     }
 
-    const slots = positives.map((item) => POSITIVE_ITEMS.indexOf(itemIndex(item.id)));
+    const slots = work.map((item) => WORK_ITEMS.indexOf(itemIndex(item.id)));
     const draw = DRAWS.findIndex((combo) => combo.every((slot, i) => slot === slots[i]));
-    const values = [...positives.map((item) => answers[item.id]), answers[reverse.id]];
+    const values = [...work.map((item) => answers[item.id]), answers[offday.id], answers[reverse.id]];
     if (draw < 0 || values.some((v) => !(v >= 1 && v <= 5))) {
       throw new Error(`type ${TYPE_IDS[t]} unanswered`);
     }
@@ -88,7 +89,8 @@ export function decodeSession(token) {
     const combo = DRAWS[Math.floor(state / ANSWER_STATES)];
     if (!combo) return null;
     const questions = [
-      ...combo.map((slot) => questionFor(type, POSITIVE_ITEMS[slot])),
+      ...combo.map((slot) => questionFor(type, WORK_ITEMS[slot])),
+      questionFor(type, OFFDAY_ITEM),
       questionFor(type, REVERSE_ITEM),
     ];
     if (questions.some((question) => !question)) return null;
