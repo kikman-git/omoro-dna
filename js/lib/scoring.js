@@ -10,12 +10,14 @@ import { QUESTIONS, ITEMS_PER_TYPE, POSITIVES_PER_TYPE } from '../data/questions
 import { TYPE_IDS } from '../data/types.js';
 import { clamp } from './geom.js';
 
+// Each step carries the plain 当てはまる wording too: read on its own, ウズウズする／しない
+// looks like a different question rather than a degree of the same one.
 export const ANSWER_SCALE = [
-  { value: 5, label: 'とてもウズウズする' },
-  { value: 4, label: '少しウズウズする' },
+  { value: 5, label: 'とてもウズウズする', gloss: 'とても当てはまる' },
+  { value: 4, label: '少しウズウズする', gloss: '少し当てはまる' },
   { value: 3, label: 'どちらともいえない' },
-  { value: 2, label: 'あまりウズウズしない' },
-  { value: 1, label: 'まったくウズウズしない' },
+  { value: 2, label: 'あまりウズウズしない', gloss: 'あまり当てはまらない' },
+  { value: 1, label: 'まったくウズウズしない', gloss: 'まったく当てはまらない' },
 ];
 
 export const itemScore = (answer, reverse) => (reverse ? 6 - answer : answer);

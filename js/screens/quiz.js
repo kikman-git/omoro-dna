@@ -64,7 +64,10 @@ export function renderQuiz({ picks, answers, startIndex = 0, onAnswer, onComplet
         onclick: () => choose(question, option.value),
       }, [
         h('span', { class: 'answer__mark' }, scaleMark(option.value)),
-        h('span', { class: 'answer__label' }, option.label),
+        h('span', { class: 'answer__label' }, [
+          option.label,
+          option.gloss ? h('span', { class: 'answer__gloss' }, `（${option.gloss}）`) : null,
+        ]),
       ])
     );
 

@@ -251,6 +251,8 @@
 .answer:hover { border-color: var(--ink-faint); }
 .answer:active { transform: scale(0.99); }
 .answer__mark { display: grid; place-items: center; color: var(--ink-soft); }
+.answer__label { display: grid; gap: 1px; }
+.answer__gloss { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
 .answer.is-chosen {
   border-color: var(--ink);
   background: var(--paper-sunk);
