@@ -1,107 +1,23 @@
 // 共有画像 (A39): title, 脳内ウズ, the top three DNA and all seven percentages, at
-// 1080×1920. Every path here comes from the same generators the screen uses —
-// Path2D accepts the SVG `d` strings verbatim.
+// 1080×1920. This is the shape that reads in a feed or a story — the whole result page
+// is share/poster.js, which is for keeping rather than posting.
 
 import { theme } from '../lib/theme.js';
 import { TYPE_BY_ID } from '../data/types.js';
 import { COPY } from '../copy.js';
 import { cardGroups } from '../lib/scoring.js';
-import { heroPlacements, heroDecor, spiralPlacement } from '../illo/scenes.js';
-import { HEAD_IMAGE, HEAD_PAD, blushPath } from '../illo/head.js';
+import { HEAD_PAD } from '../illo/head.js';
+import { FRAME, drawMark, loadHeadArt, drawHead, text } from './draw.js';
 
 const W = 1080;
 const H = 1920;
-const DISPLAY = 'Zen Maru Gothic, Hiragino Maru Gothic ProN, Hiragino Sans, sans-serif';
-
-const fill = (ctx, d, color, alpha = 1) => {
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = color;
-  ctx.fill(new Path2D(d));
-  ctx.globalAlpha = 1;
-};
-
-const strokePath = (ctx, d, color, width, alpha = 1) => {
-  ctx.globalAlpha = alpha;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.stroke(new Path2D(d));
-  ctx.globalAlpha = 1;
-};
-
-function drawSpiral(ctx, typeId, shapes, { tx, ty, rotation, radius }) {
-  const type = TYPE_BY_ID[typeId];
-  ctx.save();
-  ctx.translate(tx, ty);
-  ctx.rotate(rotation);
-  for (const shape of shapes) {
-    fill(ctx, shape.d, type.color, shape.opacity ?? 1);
-    if (type.edge) strokePath(ctx, shape.d, type.edge, Math.max(radius * 0.024, 1.2));
-  }
-  ctx.restore();
-}
-
-let headArt = null;
-async function loadHeadArt() {
-  if (!headArt) {
-    headArt = new Image();
-    headArt.src = HEAD_IMAGE.src;
-    await headArt.decode();
-  }
-  return headArt;
-}
-
-const FRAME = {
-  width: HEAD_IMAGE.width + HEAD_PAD.x * 2,
-  height: HEAD_IMAGE.height + HEAD_PAD.y * 2,
-};
-
-function drawHead(ctx, ranked, art, { x, y, scale }) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-
-  ctx.save();
-  ctx.translate(-HEAD_PAD.x, -HEAD_PAD.y);
-  for (const mark of heroDecor()) {
-    const type = TYPE_BY_ID[mark.color];
-    const color = mark.color === 'connector' ? type.edge : type.color;
-    if (mark.stroke) strokePath(ctx, mark.d, color, mark.weight, 0.75);
-    else fill(ctx, mark.d, color, 0.8);
-  }
-  ctx.restore();
-
-  fill(ctx, blushPath(), theme.blush, 0.85);
-  ctx.drawImage(art, 0, 0, HEAD_IMAGE.width, HEAD_IMAGE.height);
-
-  for (const placement of heroPlacements(ranked)) {
-    drawSpiral(ctx, placement.typeId, placement.shapes, placement);
-  }
-  ctx.restore();
-}
-
-function text(ctx, value, x, y, { size = 32, weight = 500, color = theme.ink, align = 'left' } = {}) {
-  ctx.font = `${weight} ${size}px ${DISPLAY}`;
-  ctx.fillStyle = color;
-  ctx.textAlign = align;
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText(value, x, y);
-}
 
 function drawLegend(ctx, ranked, top) {
   const columnWidth = (W - 120) / 7;
   ranked.forEach((entry, i) => {
     const type = TYPE_BY_ID[entry.typeId];
     const cx = 60 + columnWidth * (i + 0.5);
-    const { shapes, center } = spiralPlacement(entry.typeId, 30, -0.2);
-    ctx.save();
-    ctx.translate(cx - center[0], top + 34 - center[1]);
-    for (const shape of shapes) {
-      fill(ctx, shape.d, type.color, shape.opacity ?? 1);
-      if (type.edge) strokePath(ctx, shape.d, type.edge, 1.2);
-    }
-    ctx.restore();
+    drawMark(ctx, entry.typeId, cx, top + 34, 30);
     text(ctx, `${entry.percent}%`, cx, top + 106, { size: 30, weight: 800, align: 'center', color: type.ink });
     text(ctx, type.nameJa, cx, top + 142, { size: 19, weight: 500, align: 'center', color: theme.inkSoft });
   });
@@ -129,15 +45,7 @@ function drawCards(ctx, ranked, top) {
 
     text(ctx, group.label, x + cardW / 2, top + 46, { size: 22, weight: 800, align: 'center', color: type.ink });
 
-    const { shapes, center } = spiralPlacement(entry.typeId, 52, -0.2);
-    ctx.save();
-    ctx.translate(x + cardW / 2 - center[0], top + 140 - center[1]);
-    for (const shape of shapes) {
-      fill(ctx, shape.d, type.color, shape.opacity ?? 1);
-      if (type.edge) strokePath(ctx, shape.d, type.edge, 1.6);
-    }
-    ctx.restore();
-
+    drawMark(ctx, entry.typeId, x + cardW / 2, top + 140, 52);
     text(ctx, `${entry.percent}%`, x + cardW / 2, top + 232, { size: 46, weight: 800, align: 'center', color: type.ink });
     // Co-ranked types would otherwise vanish from the share image entirely.
     const label = group.members.length > 1

@@ -9,6 +9,8 @@ import { renderQuiz } from './screens/quiz.js';
 import { renderScan } from './screens/scan.js';
 import { renderResult } from './screens/result.js';
 import { renderShareImage } from './share/canvas.js';
+import { renderPoster, renderPosterImage } from './share/poster.js';
+import { canvasToPdf } from './share/pdf.js';
 
 const STORAGE_KEY = 'omoro-dna.progress.v1';
 const root = document.getElementById('app');
@@ -95,6 +97,10 @@ function showQuiz() {
   }));
 }
 
+// TODO(infra): a completed session first exists in full here. Per-employee tracking would
+// hook in at this point — identity (SSO or a 社員番号 field) plus a POST of
+// encodeSession(state.answers), not the finished scores, so a scoring change can re-score
+// history. Settle the privacy question before building it; see README §Handover.
 function showScan() {
   mount(renderScan({ onDone: () => showResult(buildResult(state.answers), { push: true }) }));
 }
@@ -104,47 +110,79 @@ function showResult(result, { push = false } = {}) {
 
   mount(renderResult({
     result,
-    onShare: (status) => shareResult(result, status),
-    onCopyLink: async (status) => {
-      try {
-        await navigator.clipboard.writeText(location.href);
-        status.textContent = COPY.result.copied;
-      } catch {
-        status.textContent = location.href;
-      }
-    },
+    actions: shareActions(result),
     onRetake: beginSession,
   }));
 }
 
-async function shareResult(result, status) {
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = h('a', { href: url, download: filename });
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Revoking in the same tick cancels the download in Safari.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+// The result URL rather than location.href: on a co-ranked result the address bar may
+// still be sitting on the landing path when the panel opens.
+const shareUrl = (result) => new URL(resultUrl(result), location.origin).href;
+
+function socialUrl(network, result, mainName) {
+  const url = shareUrl(result);
+  const text = COPY.result.shareText(mainName);
+  if (network === 'x') return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+  if (network === 'line') return `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+}
+
+function shareActions(result) {
   const main = TYPE_BY_ID[result.ranked.find((entry) => entry.rank === 1).typeId];
-  status.textContent = COPY.result.sharePreparing;
-  try {
-    const blob = await renderShareImage(result);
-    const file = new File([blob], 'omoro-dna.png', { type: 'image/png' });
-    const payload = { files: [file], text: COPY.result.shareText(main.nameJa) };
+  const stem = `omoro-dna-${main.nameEn.toLowerCase()}`;
 
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share(payload);
-      status.textContent = '';
-      return;
+  const guard = async (status, pending, done, run) => {
+    status.textContent = pending;
+    try {
+      await run();
+      status.textContent = done;
+    } catch (error) {
+      status.textContent = error && error.name === 'AbortError' ? '' : COPY.share.failed;
     }
+  };
 
-    const url = URL.createObjectURL(blob);
-    const link = h('a', { href: url, download: 'omoro-dna.png' });
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    status.textContent = COPY.result.shareSaved;
-  } catch (error) {
-    if (error && error.name === 'AbortError') {
-      status.textContent = '';
-      return;
-    }
-    status.textContent = COPY.errors.badLink;
-  }
+  return {
+    // Level 2 hands the PNG itself to LINE/X/Instagram; the card shape is the one that
+    // reads in a feed, so the poster is not what goes here.
+    shareImage: (status) => guard(status, COPY.share.preparingImage, '', async () => {
+      const blob = await renderShareImage(result);
+      const file = new File([blob], `${stem}.png`, { type: 'image/png' });
+      await navigator.share({ files: [file], text: COPY.result.shareText(main.nameJa) });
+    }),
+
+    savePng: (status) => guard(status, COPY.share.preparingImage, COPY.share.savedImage, async () => {
+      download(await renderPosterImage(result), `${stem}.png`);
+    }),
+
+    savePdf: (status) => guard(status, COPY.share.preparingPdf, COPY.share.savedPdf, async () => {
+      const canvas = await renderPoster(result);
+      const pdf = await canvasToPdf(canvas, { title: `OMORO DNA｜${main.nameJa}`, author: COPY.brand });
+      download(pdf, `${stem}.pdf`);
+    }),
+
+    social: (network) => {
+      window.open(socialUrl(network, result, main.nameJa), '_blank', 'noopener,noreferrer');
+    },
+
+    copyLink: async (status) => {
+      try {
+        await navigator.clipboard.writeText(shareUrl(result));
+        status.textContent = COPY.result.copied;
+      } catch {
+        status.textContent = shareUrl(result);
+      }
+    },
+  };
 }
 
 function showError() {
@@ -154,8 +192,8 @@ function showError() {
   ]));
 }
 
-// /result/<type>/#<12-char token> — the path picks the prerendered page carrying
-// that type's og:image, the hash carries the answers and never reaches a server.
+// /result/<type>/#<token> — the path picks the prerendered page carrying that type's
+// og:image, the hash carries the answers and never reaches a server.
 function route() {
   const path = location.pathname.startsWith(BASE)
     ? location.pathname.slice(BASE.length)

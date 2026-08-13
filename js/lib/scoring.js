@@ -20,17 +20,18 @@ export const ANSWER_SCALE = [
 
 export const itemScore = (answer, reverse) => (reverse ? 6 - answer : answer);
 
-// A type's ウズウズする and ウズウズしない items are not interchangeable, so the positive
-// side as a whole is weighted 10 against the reverse item's 7 — the positive items state
-// the preference directly, while the negatively worded one is the check and the noisier
-// of the group.
+// A type's positive and ウズウズしない items are not interchangeable, so the positive side
+// as a whole is weighted 10 against the reverse item's 7 — the positive items state the
+// preference directly, while the negatively worded one is the check and the noisier of
+// the group.
 //
 // The split also buys resolution, which is what keeps results off a flat ~20%. The two
-// positive items are averaged, so a type scores 5(p₁ + p₂) + 7r: integer arithmetic, and
-// distinct for all 45 answer combinations because gcd(5, 7) = 1 and neither term can
-// stride far enough to collide with the other. One positive item gave only 25 levels,
-// and real answering clusters at the agreeable end of the scale, so types kept landing
-// on identical scores — a third of sessions put three or more types in first place.
+// positive items — one ウズウズする, one オフの日 — are averaged, so a type scores
+// 5(p₁ + p₂) + 7r: integer arithmetic, and distinct for all 45 answer combinations
+// because gcd(5, 7) = 1 and neither term can stride far enough to collide with the other.
+// One positive item gave only 25 levels, and real answering clusters at the agreeable end
+// of the scale, so types kept landing on identical scores — a third of sessions put three
+// or more types in first place.
 const POSITIVE_WEIGHT = 10;
 const REVERSE_WEIGHT = 7;
 const POSITIVE_SHARE = POSITIVE_WEIGHT / POSITIVES_PER_TYPE;
@@ -121,7 +122,7 @@ export function buildResult(answers) {
   return { scores, percentages, ranked, headline: ranked.filter((e) => e.rank === 1) };
 }
 
-// A session draws two items per DNA, so completeness means every type has both.
+// A session asks three items per DNA, so completeness means every type has all three.
 export const isComplete = (answers) =>
   TYPE_IDS.every((type) =>
     QUESTIONS.filter((q) => q.type === type && answers[q.id] >= 1 && answers[q.id] <= 5)

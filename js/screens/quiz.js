@@ -20,16 +20,39 @@ export function renderQuiz({ picks, answers, startIndex = 0, onAnswer, onComplet
     onclick: () => (index === 0 ? onExit() : go(index - 1, 'back')),
   }, COPY.quiz.back);
 
+  const helpPanel = h('div', { class: 'quiz-help__panel', id: 'quiz-help', hidden: true }, [
+    h('h2', { class: 'quiz-help__title' }, COPY.quiz.helpTitle),
+    h('p', {}, COPY.quiz.helpLead),
+    h('ul', { class: 'quiz-help__examples' }, COPY.quiz.helpExamples.map((line) => h('li', {}, line))),
+    h('p', { class: 'quiz-help__foot' }, COPY.quiz.helpFoot),
+  ]);
+  const help = h('button', {
+    class: 'quiz-help__toggle',
+    type: 'button',
+    'aria-expanded': 'false',
+    'aria-controls': 'quiz-help',
+    onclick: () => toggleHelp(),
+  }, COPY.quiz.helpLabel);
+
   const stage = h('div', { class: 'quiz-stage' });
 
   const screen = h('section', { class: 'screen screen--quiz' }, [
     h('header', { class: 'quiz-head' }, [
       back,
+      help,
       counter,
       h('span', { class: 'quiz-bar', role: 'presentation' }, bar),
     ]),
+    helpPanel,
     stage,
   ]);
+
+  function toggleHelp(force) {
+    const open = force ?? helpPanel.hidden;
+    helpPanel.hidden = !open;
+    help.setAttribute('aria-expanded', open ? 'true' : 'false');
+    help.textContent = open ? COPY.quiz.helpClose : COPY.quiz.helpLabel;
+  }
 
   function card(question) {
     const options = ANSWER_SCALE.map((option) =>
@@ -47,6 +70,7 @@ export function renderQuiz({ picks, answers, startIndex = 0, onAnswer, onComplet
 
     return h('article', { class: 'question' }, [
       h('p', { class: 'question__text' }, question.text),
+      h('p', { class: 'question__scale-hint' }, COPY.quiz.scaleHint),
       h('div', { class: 'answer-list' }, options),
     ]);
   }
